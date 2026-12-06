@@ -1,6 +1,7 @@
 import { beginnerExam } from "./beginner/beginner-exam";
 import { dnsDhcpPorts } from "./beginner/dns-dhcp-ports";
 import { ethernetIpv4Headers } from "./beginner/ethernet-ipv4-headers";
+import { hardwareTour } from "./beginner/hardware-tour";
 import { ipv4Binary } from "./beginner/ipv4-binary";
 import { macArp } from "./beginner/mac-arp";
 import { netBasics } from "./beginner/net-basics";
@@ -25,6 +26,7 @@ export const beginnerLevel: CourseLevel = {
   lessons: [
     netBasics,
     physicalLayer,
+    hardwareTour,
     osiTcpip,
     ethernetIpv4Headers,
     ipv4Binary,

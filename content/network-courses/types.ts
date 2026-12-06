@@ -1,4 +1,122 @@
-/** Data-driven diagrams, rendered by components/network-courses/visuals. */
+/** Colour roles shared by every diagram; each maps to a theme token, so light and dark themes both work. */
+export type Tone = "cyan" | "green" | "amber" | "red" | "blue" | "violet" | "muted";
+
+/** Device drawings available in topology and flow diagrams. `host` is kept as an alias of `pc`. */
+export type DeviceKind =
+  | "host"
+  | "pc"
+  | "laptop"
+  | "phone"
+  | "server"
+  | "printer"
+  | "ipphone"
+  | "camera"
+  | "attacker"
+  | "hub"
+  | "switch"
+  | "l3switch"
+  | "router"
+  | "homerouter"
+  | "firewall"
+  | "ap"
+  | "cloud";
+
+/** Cable or connection drawn between two devices. */
+export type LinkMedium = "copper" | "fiber" | "wireless" | "serial" | "trunk" | "tunnel" | "console";
+
+export type SceneNode = {
+  id: string;
+  label: string;
+  device: DeviceKind;
+  /** Grid cell: column, then row (both from 0). Fractions such as 0.5 centre a node between two columns. */
+  at: readonly [number, number];
+  /** Short monospaced detail under the label: an IP, a MAC or an interface. */
+  sub?: string;
+};
+
+export type SceneLink = {
+  a: string;
+  b: string;
+  medium?: LinkMedium;
+  /** Short label in the middle of the cable, e.g. "Gi0/1" or "VLAN 10, 20". */
+  label?: string;
+};
+
+/** Coloured background area that groups devices, e.g. a VLAN, a site or the inside of a NAT. */
+export type SceneZone = {
+  label: string;
+  tone: Tone;
+  /** Top-left and bottom-right grid cells covered by the zone (inclusive). */
+  from: readonly [number, number];
+  to: readonly [number, number];
+};
+
+export type FlowPacket = {
+  /** Node ids the packet visits, in order (at least two). */
+  path: readonly string[];
+  /** What travels: "ARP?", "SYN", "DNS so'rov"… Keep it short: it is drawn on a small pill. */
+  label: string;
+  tone?: Tone;
+  /** The packet is discarded at the last node of `path` (ACL deny, TTL = 0, no route…). */
+  drop?: boolean;
+  /** Start only after the packets listed before it in the frame have arrived (a reply, a next hop…). */
+  then?: boolean;
+};
+
+/** One beat of a flow animation. */
+export type FlowFrame = {
+  caption: string;
+  /** Packets that move during this beat; several packets move at the same time (e.g. a broadcast). */
+  packets?: readonly FlowPacket[];
+  /** Nodes highlighted during this beat. */
+  focus?: readonly string[];
+  /** Links drawn as down or blocked during this beat (in addition to the scene-wide `blocked`). */
+  blocked?: readonly (readonly [string, string])[];
+  /** A table that changes as the story goes on: MAC table, ARP cache, NAT table… */
+  table?: { title: string; rows: readonly string[] };
+};
+
+/** Fields of a protocol header, packed into rows of `rowBits` bits. */
+export type HeaderField = {
+  name: string;
+  /** Short name shown inside narrow cells; defaults to `name`. */
+  short?: string;
+  bits: number;
+  detail: string;
+  tone?: Tone;
+};
+
+export type EncapBlock = {
+  /** Stable id: a block with the same id slides instead of re-appearing between frames. */
+  id: string;
+  text: string;
+  tone: Tone;
+  /** Relative width (default 1). */
+  size?: number;
+};
+
+/** Hotspot ids each device illustration provides. */
+export type DevicePartIds = {
+  switch: "leds" | "ports" | "uplinks" | "console" | "mode";
+  router: "power" | "slots" | "usb" | "console" | "ports";
+  "home-router": "antennas" | "power" | "reset" | "wan" | "lan" | "usb";
+  rack: "patch" | "manager" | "switch" | "router" | "firewall" | "server" | "ups";
+  optics: "sfp" | "lc" | "smf" | "mmf" | "rj45";
+};
+
+export type DeviceModel = keyof DevicePartIds;
+
+export type DeviceVisual = {
+  [M in DeviceModel]: {
+    kind: "device";
+    model: M;
+    /** Name of the device shown above the drawing. */
+    title: string;
+    parts: readonly { id: DevicePartIds[M]; label: string; text: string }[];
+  };
+}[DeviceModel];
+
+/** Data-driven diagrams, rendered by components/courses/visuals. */
 export type Visual =
   | {
       kind: "stack";
@@ -8,19 +126,67 @@ export type Visual =
   | {
       kind: "sequence";
       actors: readonly string[];
-      /** `from` and `to` are indexes into `actors`. */
-      messages: readonly { from: number; to: number; label: string }[];
+      /** `from` and `to` are indexes into `actors`; `note` explains the message in the caption. */
+      messages: readonly { from: number; to: number; label: string; note?: string }[];
     }
   | {
       kind: "topology";
-      nodes: readonly { id: string; label: string; icon: "host" | "switch" | "router" | "cloud" | "server" }[];
+      nodes: readonly { id: string; label: string; icon: DeviceKind; sub?: string }[];
       links: readonly (readonly [string, string])[];
     }
   | {
       /** Decoded packet, shown like Wireshark's packet details pane. */
       kind: "packet";
       layers: readonly { name: string; fields: readonly { name: string; value: string; highlight?: boolean }[] }[];
-    };
+    }
+  | {
+      /** Animated network: packets travel between devices, beat by beat, with captions. */
+      kind: "flow";
+      /** One sentence describing the whole scene (read by screen readers). */
+      title: string;
+      nodes: readonly SceneNode[];
+      links: readonly SceneLink[];
+      zones?: readonly SceneZone[];
+      /** Links that stay down or blocked for the whole animation. */
+      blocked?: readonly (readonly [string, string])[];
+      frames: readonly FlowFrame[];
+    }
+  | {
+      /** Data being wrapped (or unwrapped) frame by frame: encapsulation, tagging, tunnelling. */
+      kind: "encap";
+      frames: readonly { label: string; caption: string; blocks: readonly EncapBlock[] }[];
+    }
+  | {
+      /** Protocol header drawn to scale, field by field. */
+      kind: "header";
+      title: string;
+      /** Bits per row: 32 for IPv4/TCP/UDP. */
+      rowBits: number;
+      fields: readonly HeaderField[];
+    }
+  | {
+      /** An IPv4 address and its mask in binary: network and host bits, network and broadcast addresses. */
+      kind: "bits";
+      address: string;
+      prefix: number;
+    }
+  | {
+      /** Side-by-side comparison of two to four things. */
+      kind: "compare";
+      columns: readonly { title: string; device?: DeviceKind; tone?: Tone }[];
+      rows: readonly { label: string; values: readonly string[] }[];
+    }
+  | {
+      /** RJ45 wiring: one standard, both standards, or a whole cable. */
+      kind: "pinout";
+      mode: "t568b" | "compare" | "straight" | "crossover";
+    }
+  | {
+      /** States or stages that follow one another, with optional durations. */
+      kind: "timeline";
+      stages: readonly { label: string; note: string; duration?: string; tone?: Tone }[];
+    }
+  | DeviceVisual;
 
 /** Short explanation: one idea per step. */
 export type LearnStep = {

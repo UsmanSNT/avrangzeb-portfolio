@@ -21,6 +21,41 @@ export const troubleshooting: Lesson = {
       type: "learn",
       title: "Muammo — detektiv ishi",
       body: "«Internet ishlamayapti» degan shikoyat ko'p narsani anglatishi mumkin: kabel, Wi-Fi, IP, router, DNS yoki sayt o'zi. Mutaxassis taxmin qilmaydi — bir xil tartibda tekshiradi.",
+      visual: {
+        kind: "flow",
+        title: "Pastdan yuqoriga: har tekshiruv yo'lning bir bo'lagini sinaydi",
+        nodes: [
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 0] },
+          { id: "gw", label: "Router", device: "homerouter", at: [1, 0], sub: "192.168.1.1" },
+          { id: "isp", label: "Internet", device: "cloud", at: [2, 0], sub: "8.8.8.8" },
+          { id: "web", label: "Sayt", device: "server", at: [3, 0], sub: "example.com" },
+        ],
+        links: [
+          { a: "pc", b: "gw" },
+          { a: "gw", b: "isp" },
+          { a: "isp", b: "web" },
+        ],
+        frames: [
+          {
+            caption: "ping 192.168.1.1 — routergacha bo'lgan qism ishlayaptimi? Javob bor — kabel, Wi-Fi va IP sozlamalari joyida.",
+            packets: [
+              { path: ["pc", "gw"], label: "ping .1.1" },
+              { path: ["gw", "pc"], label: "Javob", tone: "green", then: true },
+            ],
+          },
+          {
+            caption: "ping 8.8.8.8 — internetga chiqish bormi? Javob bor — router va provayder ishlayapti.",
+            packets: [
+              { path: ["pc", "gw", "isp"], label: "ping 8.8.8.8" },
+              { path: ["isp", "gw", "pc"], label: "Javob", tone: "green", then: true },
+            ],
+          },
+          {
+            caption: "ping example.com — javob yo'q, nom IP'ga aylanmadi. Uzilish aynan shu qadamda: bu DNS muammosi.",
+            packets: [{ path: ["pc", "gw", "isp"], label: "example.com?", tone: "amber", drop: true }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -93,6 +128,47 @@ export const troubleshooting: Lesson = {
         "3    *      Request timed out.",
         "4   25 ms   93.184.216.34   (maqsad)",
       ],
+      visual: {
+        kind: "flow",
+        title: "tracert TTL ni 1, 2, 3… qilib, har routerdan javob oladi",
+        nodes: [
+          { id: "pc", label: "Siz", device: "laptop", at: [0, 0] },
+          { id: "r1", label: "Uy routeri", device: "homerouter", at: [1, 0], sub: "192.168.1.1" },
+          { id: "r2", label: "Provayder", device: "router", at: [2, 0], sub: "10.20.0.1" },
+          { id: "srv", label: "Maqsad", device: "server", at: [3, 0], sub: "93.184.216.34" },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "r2" },
+          { a: "r2", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "TTL=1: birinchi router TTL'ni 0 ga tushiradi, paketni tashlaydi va «Time exceeded» qaytaradi. 1-qadam topildi.",
+            packets: [
+              { path: ["pc", "r1"], label: "TTL=1", drop: true },
+              { path: ["r1", "pc"], label: "Time exceeded", tone: "amber", then: true },
+            ],
+            table: { title: "tracert natijasi", rows: ["1  <1 ms  192.168.1.1"] },
+          },
+          {
+            caption: "TTL=2: paket ikkinchi routergacha yetadi va o'sha yerda «o'ladi». 2-qadam topildi.",
+            packets: [
+              { path: ["pc", "r1", "r2"], label: "TTL=2", drop: true },
+              { path: ["r2", "r1", "pc"], label: "Time exceeded", tone: "amber", then: true },
+            ],
+            table: { title: "tracert natijasi", rows: ["1  <1 ms  192.168.1.1", "2   8 ms  10.20.0.1"] },
+          },
+          {
+            caption: "TTL=3: paket maqsadga yetdi, u odatdagidek javob beradi. Yo'l to'liq chizildi.",
+            packets: [
+              { path: ["pc", "r1", "r2", "srv"], label: "TTL=3" },
+              { path: ["srv", "r2", "r1", "pc"], label: "Javob", tone: "green", then: true },
+            ],
+            table: { title: "tracert natijasi", rows: ["1  <1 ms  192.168.1.1", "2   8 ms  10.20.0.1", "3  25 ms  93.184.216.34"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

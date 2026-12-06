@@ -92,13 +92,51 @@ export const osiTcpip: Lesson = {
       title: "Encapsulation: «konvert ichida konvert»",
       body: "Ma'lumot yuborilganda har qatlam unga o'z sarlavhasini (header) qo'shadi, ya'ni uni o'z konvertiga soladi. Qabul qiluvchi tomonda konvertlar ketma-ket ochiladi.",
       visual: {
-        kind: "stack",
-        layers: [
-          { label: "Ma'lumot", note: "Application" },
-          { label: "Segment", note: "Transport: port qo'shiladi", accent: true },
-          { label: "Paket", note: "Network: IP manzil qo'shiladi", accent: true },
-          { label: "Kadr", note: "Data Link: MAC manzil qo'shiladi", accent: true },
-          { label: "Bitlar", note: "Physical: signal" },
+        kind: "encap",
+        frames: [
+          {
+            label: "7–5 · Ilova · Ma'lumot",
+            caption: "Brauzer sahifa so'rovini yozdi. Hozircha bu oddiy ma'lumot: hech qanday manzil yo'q.",
+            blocks: [{ id: "data", text: "Ma'lumot", tone: "green", size: 3 }],
+          },
+          {
+            label: "4 · Transport · Segment",
+            caption: "Transport qatlami TCP sarlavhasini qo'shdi: qaysi dasturga borishi (port 443) va tartib raqami yozildi.",
+            blocks: [
+              { id: "tcp", text: "TCP", tone: "violet", size: 1.2 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 3 },
+            ],
+          },
+          {
+            label: "3 · Tarmoq · Paket",
+            caption: "Tarmoq qatlami IP sarlavhasini qo'shdi: manba va manzil IP. Endi paket qaysi kompyuterga borishini biladi.",
+            blocks: [
+              { id: "ip", text: "IP", tone: "cyan", size: 1.2 },
+              { id: "tcp", text: "TCP", tone: "violet", size: 1.2 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 3 },
+            ],
+          },
+          {
+            label: "2 · Kanal · Kadr",
+            caption: "Kanal qatlami MAC manzillarni oldiga, xato tekshiruvi FCS'ni esa oxiriga qo'shdi. Bu — kadr.",
+            blocks: [
+              { id: "eth", text: "Ethernet", tone: "blue", size: 1.4 },
+              { id: "ip", text: "IP", tone: "cyan", size: 1.2 },
+              { id: "tcp", text: "TCP", tone: "violet", size: 1.2 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 3 },
+              { id: "fcs", text: "FCS", tone: "blue", size: 1 },
+            ],
+          },
+          {
+            label: "1 · Fizik · Bitlar",
+            caption: "Fizik qatlam butun kadrni bitlarga aylantirib, kabel yoki radio to'lqin orqali yubordi.",
+            blocks: [{ id: "bits", text: "1011 0010 0110 1101 0001 …", tone: "amber", size: 8 }],
+          },
+          {
+            label: "Qabul qiluvchi",
+            caption: "Qabul qiluvchi tomonda konvertlar teskari tartibda ochiladi: bitlar → kadr → paket → segment → ma'lumot.",
+            blocks: [{ id: "data", text: "Ma'lumot", tone: "green", size: 3 }],
+          },
         ],
       },
     },

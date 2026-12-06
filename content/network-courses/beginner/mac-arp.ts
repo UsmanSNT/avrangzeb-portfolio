@@ -27,6 +27,19 @@ export const macArp: Lesson = {
       title: "MAC manzil ko'rinishi",
       body: "48 bit, ya'ni 6 bayt. O'n oltilik raqamlar bilan juft-juft yoziladi. Dastlabki 3 juftlik ishlab chiqaruvchini bildiradi (OUI).",
       terminal: ["00:1A:2B:3C:4D:5E", "|OUI  | qurilma|"],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "48 bit = 6 bayt",
+            caption: "Birinchi 3 bayt (OUI) — ishlab chiqaruvchi kodi; qolgan 3 bayt — shu kartaning o'z tartib raqami.",
+            blocks: [
+              { id: "oui", text: "OUI · 00:1A:2B", tone: "violet" },
+              { id: "nic", text: "Qurilma · 3C:4D:5E", tone: "cyan" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -40,11 +53,49 @@ export const macArp: Lesson = {
       title: "Muammo: IP bor, MAC yo'q",
       body: "A kompyuter B ga paket yubormoqchi. U B ning IP manzilini biladi, lekin kadr yuborish uchun MAC manzil kerak. Buni ARP (Address Resolution Protocol) hal qiladi.",
       visual: {
-        kind: "sequence",
-        actors: ["A · 192.168.1.10", "B · 192.168.1.20"],
-        messages: [
-          { from: 0, to: 1, label: "ARP so'rov (broadcast): 192.168.1.20 kimniki?" },
-          { from: 1, to: 0, label: "ARP javob (unicast): Men, MAC = BB:BB:BB:BB:BB:BB" },
+        kind: "flow",
+        title: "ARP: A kompyuter B ning MAC manzilini topadi",
+        nodes: [
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "a", label: "A", device: "pc", at: [0, 1], sub: "192.168.1.10" },
+          { id: "b", label: "B", device: "pc", at: [1, 1], sub: "192.168.1.20" },
+          { id: "c", label: "C", device: "pc", at: [2, 1], sub: "192.168.1.30" },
+        ],
+        links: [
+          { a: "sw", b: "a" },
+          { a: "sw", b: "b" },
+          { a: "sw", b: "c" },
+        ],
+        frames: [
+          {
+            caption: "A ning ARP keshi bo'sh: B ning IP manzili ma'lum, MAC manzili esa yo'q.",
+            focus: ["a"],
+            table: { title: "A ning ARP keshi", rows: ["(bo'sh)"] },
+          },
+          {
+            caption: "A broadcast so'rov yuboradi: «192.168.1.20 kimda? MAC'ingizni ayting».",
+            packets: [{ path: ["a", "sw"], label: "ARP?", tone: "amber" }],
+            table: { title: "A ning ARP keshi", rows: ["(bo'sh)"] },
+          },
+          {
+            caption: "Switch broadcast'ni boshqa barcha portlarga tarqatadi: so'rovni B ham, C ham oladi.",
+            packets: [
+              { path: ["sw", "b"], label: "ARP?", tone: "amber" },
+              { path: ["sw", "c"], label: "ARP?", tone: "amber" },
+            ],
+            table: { title: "A ning ARP keshi", rows: ["(bo'sh)"] },
+          },
+          {
+            caption: "C uchun IP begona — jim turadi. B esa faqat A ga javob qaytaradi (unicast): «Men, MAC = bb:bb:bb:bb:bb:bb».",
+            focus: ["b"],
+            packets: [{ path: ["b", "sw", "a"], label: "ARP javob", tone: "green" }],
+            table: { title: "A ning ARP keshi", rows: ["192.168.1.20 → bb:bb:bb:bb:bb:bb"] },
+          },
+          {
+            caption: "A javobni keshga yozdi va endi kadrlarni to'g'ridan-to'g'ri B ga yuboradi — keyingi safar so'rov kerak emas.",
+            packets: [{ path: ["a", "sw", "b"], label: "Ma'lumot" }],
+            table: { title: "A ning ARP keshi", rows: ["192.168.1.20 → bb:bb:bb:bb:bb:bb"] },
+          },
         ],
       },
     },
@@ -74,12 +125,42 @@ export const macArp: Lesson = {
       title: "Boshqa tarmoqqa: gateway'ning MAC'i",
       body: "Nishon boshqa subnetda bo'lsa, kompyuter uning MAC manzilini so'ramaydi — u boshqa tarmoqda va ARP broadcast u yerga yetmaydi. Kompyuter default gateway'ning MAC manzilini so'raydi va kadrni router'ga yuboradi. Paketdagi manzil IP esa serverniki bo'lib qoladi.",
       visual: {
-        kind: "sequence",
-        actors: ["PC 192.168.1.20", "Router 192.168.1.1"],
-        messages: [
-          { from: 0, to: 1, label: "ARP: 192.168.1.1 kimniki? (8.8.8.8 ga borish uchun)" },
-          { from: 1, to: 0, label: "ARP javob: men, MAC = aa:bb:cc:11:22:33" },
-          { from: 0, to: 1, label: "Kadr: dst MAC = router, paket ichida dst IP = 8.8.8.8" },
+        kind: "flow",
+        title: "Internetdagi serverga borish uchun kompyuter gateway'ning MAC manzilini so'raydi",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0], sub: "192.168.1.20" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "r", label: "Router", device: "router", at: [2, 0], sub: "192.168.1.1" },
+          { id: "srv", label: "Server", device: "server", at: [3, 0], sub: "8.8.8.8" },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "r" },
+          { a: "r", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "8.8.8.8 boshqa tarmoqda. PC uning MAC'ini so'ramaydi — gateway (192.168.1.1) MAC'ini so'raydi.",
+            packets: [{ path: ["pc", "sw", "r"], label: "ARP: .1.1?", tone: "amber" }],
+            table: { title: "PC ning ARP keshi", rows: ["(bo'sh)"] },
+          },
+          {
+            caption: "Router javob beradi: «192.168.1.1 menda, MAC = aa:bb:cc:11:22:33».",
+            packets: [{ path: ["r", "sw", "pc"], label: "ARP javob", tone: "green" }],
+            table: { title: "PC ning ARP keshi", rows: ["192.168.1.1 → aa:bb:cc:11:22:33"] },
+          },
+          {
+            caption: "PC kadrni routerga yuboradi: manzil MAC — routerniki, ichidagi paketning manzil IP'si esa serverniki.",
+            packets: [{ path: ["pc", "sw", "r"], label: "Kadr" }],
+            table: {
+              title: "Kadr sarlavhasi",
+              rows: ["Manzil MAC: aa:bb:cc:11:22:33 (router)", "Manzil IP: 8.8.8.8 (server)"],
+            },
+          },
+          {
+            caption: "Router paketni yangi kadrga solib, keyingi tarmoqqa — serverga tomon yuboradi.",
+            packets: [{ path: ["r", "srv"], label: "Paket", tone: "violet" }],
+          },
         ],
       },
     },

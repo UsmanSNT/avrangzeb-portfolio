@@ -65,6 +65,44 @@ export const ethernetIpv4Headers: Lesson = {
         "Ma'lumot: 46–1500 bayt (1500 — Ethernet MTU).",
         "FCS (4 bayt) — xato tekshiruvi; buzilgan kadr tashlanadi (CRC xatosi).",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "Kadr tuzilishi",
+            caption: "Oldida ikki MAC manzil va EtherType, o'rtada IP paket, oxirida FCS. Bloklar bayt o'lchamiga mutanosib emas — tartibga qarang.",
+            blocks: [
+              { id: "dst", text: "Manzil MAC · 6 B", tone: "cyan", size: 1.4 },
+              { id: "src", text: "Manba MAC · 6 B", tone: "cyan", size: 1.4 },
+              { id: "type", text: "Type · 2 B", tone: "violet", size: 1 },
+              { id: "data", text: "Ma'lumot · 46–1500 B", tone: "green", size: 2.4 },
+              { id: "fcs", text: "FCS · 4 B", tone: "blue", size: 1 },
+            ],
+          },
+          {
+            label: "Haqiqiy misol: ARP so'rovi",
+            caption: "Broadcast ARP so'rovi: manzil MAC — hammasi FF (hammaga), EtherType 0x0806 — ichida ARP.",
+            blocks: [
+              { id: "dst", text: "ff:ff:ff:ff:ff:ff", tone: "amber", size: 1.4 },
+              { id: "src", text: "3c:52:82:1a:9f:01", tone: "cyan", size: 1.4 },
+              { id: "type", text: "0x0806", tone: "violet", size: 1 },
+              { id: "data", text: "ARP: 192.168.1.1 kimda?", tone: "green", size: 2.4 },
+              { id: "fcs", text: "FCS", tone: "blue", size: 1 },
+            ],
+          },
+          {
+            label: "Haqiqiy misol: veb-sahifa",
+            caption: "Oddiy unicast kadr: manzil MAC — router, EtherType 0x0800 — ichida IPv4 paket.",
+            blocks: [
+              { id: "dst", text: "00:1a:2b:3c:4d:5e", tone: "cyan", size: 1.4 },
+              { id: "src", text: "3c:52:82:1a:9f:01", tone: "cyan", size: 1.4 },
+              { id: "type", text: "0x0800", tone: "violet", size: 1 },
+              { id: "data", text: "IPv4 paket", tone: "green", size: 2.4 },
+              { id: "fcs", text: "FCS", tone: "blue", size: 1 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -92,6 +130,31 @@ export const ethernetIpv4Headers: Lesson = {
         "Flags (DF — bo'lmasin) va Fragment Offset — katta paketlarni bo'lish uchun.",
         "Header Checksum — sarlavha butunligi.",
       ],
+      visual: {
+        kind: "header",
+        title: "IPv4 sarlavhasi — 20 bayt (opsiyalarsiz)",
+        rowBits: 32,
+        fields: [
+          { name: "Version", short: "Ver", bits: 4, detail: "Protokol versiyasi: IPv4 uchun doim 4." },
+          { name: "IHL", bits: 4, detail: "Sarlavha uzunligi 32 bitlik so'zlarda. Odatda 5, ya'ni 20 bayt." },
+          { name: "DSCP", bits: 6, detail: "Trafik ustuvorligi (QoS). Masalan, ovoz uchun EF = 46." },
+          { name: "ECN", short: "E", bits: 2, detail: "Tiqilish haqida paketni tashlamasdan xabar berish." },
+          { name: "Total Length", bits: 16, detail: "Butun paket uzunligi baytlarda (sarlavha + ma'lumot), ko'pi bilan 65 535." },
+          { name: "Identification", bits: 16, detail: "Bo'laklangan (fragment) paket qismlarini bir-biriga bog'laydigan raqam." },
+          { name: "Flags", short: "Flg", bits: 3, detail: "DF — «bo'lma» (Don't Fragment), MF — «yana bo'lak bor» (More Fragments)." },
+          { name: "Fragment Offset", short: "Offset", bits: 13, detail: "Bo'lak asl paketning qayeridan boshlanadi (8 baytlik birliklarda)." },
+          {
+            name: "TTL",
+            bits: 8,
+            tone: "amber",
+            detail: "Har router 1 ga kamaytiradi. 0 bo'lsa, paket tashlanadi va ICMP «Time Exceeded» qaytadi — halqalardan himoya.",
+          },
+          { name: "Protocol", short: "Proto", bits: 8, tone: "amber", detail: "Ichida nima bor: 1 — ICMP, 6 — TCP, 17 — UDP, 89 — OSPF." },
+          { name: "Header Checksum", short: "Checksum", bits: 16, detail: "Faqat sarlavha butunligini tekshiradi; TTL o'zgargani uchun har router'da qayta hisoblanadi." },
+          { name: "Source Address", bits: 32, tone: "cyan", detail: "Manba IP: paketni kim yubordi. Yo'lda o'zgarmaydi (NAT bo'lmasa)." },
+          { name: "Destination Address", bits: 32, tone: "cyan", detail: "Manzil IP: paket kimga boradi. Router'lar aynan shu maydonga qarab yo'l tanlaydi." },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -123,6 +186,47 @@ export const ethernetIpv4Headers: Lesson = {
         "TTL — 1 ga kamayadi, shu sababli checksum qayta hisoblanadi.",
         "Manba va manzil IP — o'zgarmaydi (NAT bo'lmasa).",
       ],
+      visual: {
+        kind: "flow",
+        title: "Paket ikki router orqali serverga boradi: har qadamda kadr yangilanadi",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0], sub: "MAC aa:aa" },
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+          { id: "srv", label: "Server", device: "server", at: [3, 0], sub: "MAC bb:bb" },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "r2" },
+          { a: "r2", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "1-kanal: PC kadrni R1 ga yuboradi. Manzil MAC — R1 niki, manzil IP esa serverniki.",
+            packets: [{ path: ["pc", "r1"], label: "Kadr 1" }],
+            table: {
+              title: "Kadr va paket sarlavhasi",
+              rows: ["Manba MAC: aa:aa (PC)", "Manzil MAC: 11:11 (R1)", "Manba IP: 192.168.1.10", "Manzil IP: 8.8.8.8", "TTL: 128"],
+            },
+          },
+          {
+            caption: "R1 kadrni ochdi, paketni yangi kadrga soldi: MAC'lar va TTL o'zgardi (yashil). IP manzillar o'sha-o'sha.",
+            packets: [{ path: ["r1", "r2"], label: "Kadr 2" }],
+            table: {
+              title: "Kadr va paket sarlavhasi",
+              rows: ["Manba MAC: 12:12 (R1)", "Manzil MAC: 21:21 (R2)", "Manba IP: 192.168.1.10", "Manzil IP: 8.8.8.8", "TTL: 127"],
+            },
+          },
+          {
+            caption: "R2 ham shunday qiladi. Server oxirgi kadrni oladi: TTL ikki marta kamaygan, IP'lar boshidagidek.",
+            packets: [{ path: ["r2", "srv"], label: "Kadr 3" }],
+            table: {
+              title: "Kadr va paket sarlavhasi",
+              rows: ["Manba MAC: 22:22 (R2)", "Manzil MAC: bb:bb (Server)", "Manba IP: 192.168.1.10", "Manzil IP: 8.8.8.8", "TTL: 126"],
+            },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

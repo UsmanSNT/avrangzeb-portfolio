@@ -46,6 +46,51 @@ export const switching: Lesson = {
         "3. Nishon MAC'ni jadvaldan qidiradi.",
         "4. Topsa — faqat shu portga yuboradi (forwarding).",
       ],
+      visual: {
+        kind: "flow",
+        title: "Switch MAC manzillarni o'rganadi: learning, flooding, forwarding",
+        nodes: [
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "a", label: "A", device: "pc", at: [0, 1], sub: "aa:aa" },
+          { id: "b", label: "B", device: "pc", at: [1, 1], sub: "bb:bb" },
+          { id: "c", label: "C", device: "pc", at: [2, 1], sub: "cc:cc" },
+        ],
+        links: [
+          { a: "sw", b: "a", label: "Fa0/1" },
+          { a: "sw", b: "b", label: "Fa0/2" },
+          { a: "sw", b: "c", label: "Fa0/3" },
+        ],
+        frames: [
+          {
+            caption: "Switch yangi yoqilgan, MAC jadvali bo'sh. A kompyuter B ga kadr yuboryapti.",
+            packets: [{ path: ["a", "sw"], label: "A → B" }],
+            table: { title: "MAC jadvali", rows: ["(bo'sh)"] },
+          },
+          {
+            caption: "Learning: switch kadrdagi manba MAC'ni o'qib, jadvalga yozadi — aa:aa Fa0/1 portida.",
+            focus: ["sw"],
+            table: { title: "MAC jadvali", rows: ["aa:aa → Fa0/1"] },
+          },
+          {
+            caption: "Flooding: B ning MAC'i jadvalda yo'q. Kadr kirgan portdan boshqa barcha portlarga yuboriladi.",
+            packets: [
+              { path: ["sw", "b"], label: "A → B", tone: "amber" },
+              { path: ["sw", "c"], label: "A → B", tone: "amber" },
+            ],
+            table: { title: "MAC jadvali", rows: ["aa:aa → Fa0/1"] },
+          },
+          {
+            caption: "C kadrni tashlaydi (unga emas). B javob qaytaradi: switch bb:bb ni ham yozib oladi va javobni faqat Fa0/1 ga yuboradi.",
+            packets: [{ path: ["b", "sw", "a"], label: "B → A", tone: "green" }],
+            table: { title: "MAC jadvali", rows: ["aa:aa → Fa0/1", "bb:bb → Fa0/2"] },
+          },
+          {
+            caption: "Forwarding: endi A → B kadrlari faqat B ga boradi. C hech narsa ko'rmaydi — tarmoq tinch va xavfsizroq.",
+            packets: [{ path: ["a", "sw", "b"], label: "A → B" }],
+            table: { title: "MAC jadvali", rows: ["aa:aa → Fa0/1", "bb:bb → Fa0/2"] },
+          },
+        ],
+      },
     },
     {
       type: "order",
@@ -91,21 +136,70 @@ export const switching: Lesson = {
         "Cut-through — manzil MAC o'qilishi bilan uzatishni boshlaydi: kechikish kamroq, lekin buzilgan kadrlar ham o'tadi.",
         "MAC yozuvi faollik bo'lmasa, Cisco switch'larda standart 300 soniyadan keyin o'chadi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Store-and-forward", tone: "green" },
+          { title: "Cut-through", tone: "amber" },
+        ],
+        rows: [
+          { label: "Qachon uzatadi", values: ["Kadrni to'liq qabul qilib, FCS'ni tekshirgach", "Manzil MAC o'qilishi bilan darhol"] },
+          { label: "Buzilgan kadr", values: ["Tashlanadi", "O'tib ketadi"] },
+          { label: "Kechikish", values: ["Biroz ko'proq (kadr uzunligiga bog'liq)", "Eng kam"] },
+          { label: "Qayerda", values: ["Zamonaviy switch'larda standart", "Juda past kechikish kerak bo'lgan data-markazlarda"] },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Collision va broadcast domain'larni sanash",
       body: "Klassik intervyu savoli. Qoidalar: switch'ning har bir porti — alohida collision domain; router'ning har bir interfeysi (yoki har VLAN) — alohida broadcast domain. Hub esa hech narsani bo'lmaydi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Router ikki switch'ni ajratadi: ikkita broadcast domain",
         nodes: [
-          { id: "r", label: "Router", icon: "router" },
-          { id: "s1", label: "Switch A · 5 PC", icon: "switch" },
-          { id: "s2", label: "Switch B · 5 PC", icon: "switch" },
+          { id: "r", label: "Router", device: "router", at: [1.5, 0] },
+          { id: "sa", label: "Switch A", device: "switch", at: [0.5, 1] },
+          { id: "sb", label: "Switch B", device: "switch", at: [2.5, 1] },
+          { id: "a1", label: "PC 1", device: "pc", at: [0, 2] },
+          { id: "a2", label: "PC 2…5", device: "pc", at: [1, 2] },
+          { id: "b1", label: "PC 6", device: "pc", at: [2, 2] },
+          { id: "b2", label: "PC 7…10", device: "pc", at: [3, 2] },
         ],
         links: [
-          ["r", "s1"],
-          ["r", "s2"],
+          { a: "r", b: "sa" },
+          { a: "r", b: "sb" },
+          { a: "sa", b: "a1" },
+          { a: "sa", b: "a2" },
+          { a: "sb", b: "b1" },
+          { a: "sb", b: "b2" },
+        ],
+        zones: [
+          { label: "1-broadcast domain", tone: "cyan", from: [0, 1], to: [1, 2] },
+          { label: "2-broadcast domain", tone: "green", from: [2, 1], to: [3, 2] },
+        ],
+        frames: [
+          {
+            caption: "PC 1 broadcast yubordi. Switch A uni o'z domenidagi hammaga — boshqa PC'larga va routerga tarqatadi. Router uni ikkinchi interfeysga o'tkazmaydi.",
+            packets: [
+              { path: ["a1", "sa", "a2"], label: "Broadcast", tone: "amber" },
+              { path: ["a1", "sa", "r"], label: "Broadcast", tone: "amber", drop: true },
+            ],
+          },
+          {
+            caption: "B tomondagi broadcast ham faqat o'z domenida qoladi. Har router interfeysi — alohida broadcast domain.",
+            packets: [
+              { path: ["b1", "sb", "b2"], label: "Broadcast", tone: "amber" },
+              { path: ["b1", "sb", "r"], label: "Broadcast", tone: "amber", drop: true },
+            ],
+          },
+          {
+            caption: "Collision domain esa har bir switch porti: har kanal alohida, shuning uchun PC 1 va PC 2 bir vaqtda yuborsa ham to'qnashmaydi. Endi o'zingiz sanang.",
+            packets: [
+              { path: ["a1", "sa"], label: "Kadr" },
+              { path: ["a2", "sa"], label: "Kadr", tone: "violet" },
+            ],
+          },
         ],
       },
     },
@@ -129,6 +223,41 @@ export const switching: Lesson = {
       type: "learn",
       title: "VLAN: bitta switch, bir nechta tarmoq",
       body: "VLAN bitta fizik switchni mantiqiy tarmoqlarga bo'ladi. Masalan, buxgalteriya va mehmonlar bir switchga ulangan bo'lsa-da, bir-birini ko'rmaydi. Broadcast domain'ni faqat router yoki VLAN ajratadi. Batafsil 2-bosqichda.",
+      visual: {
+        kind: "flow",
+        title: "Bitta switch'da ikki VLAN: buxgalteriya va mehmonlar",
+        nodes: [
+          { id: "sw", label: "Switch", device: "switch", at: [1.5, 0] },
+          { id: "a1", label: "Buxgalter 1", device: "pc", at: [0, 1] },
+          { id: "a2", label: "Buxgalter 2", device: "pc", at: [1, 1] },
+          { id: "g1", label: "Mehmon 1", device: "laptop", at: [2, 1] },
+          { id: "g2", label: "Mehmon 2", device: "laptop", at: [3, 1] },
+        ],
+        links: [
+          { a: "sw", b: "a1" },
+          { a: "sw", b: "a2" },
+          { a: "sw", b: "g1" },
+          { a: "sw", b: "g2" },
+        ],
+        zones: [
+          { label: "VLAN 10", tone: "cyan", from: [0, 1], to: [1, 1] },
+          { label: "VLAN 20", tone: "amber", from: [2, 1], to: [3, 1] },
+        ],
+        frames: [
+          {
+            caption: "Buxgalter 1 broadcast yubordi (masalan, ARP so'rovi).",
+            packets: [{ path: ["a1", "sw"], label: "Broadcast", tone: "amber" }],
+          },
+          {
+            caption: "Switch uni faqat VLAN 10 portlariga tarqatadi. Mehmonlar bu kadrni umuman ko'rmaydi.",
+            packets: [{ path: ["sw", "a2"], label: "Broadcast", tone: "amber" }],
+          },
+          {
+            caption: "Mehmon kompyuter buxgalteriyaga to'g'ridan-to'g'ri yeta olmaydi: VLAN'lar orasida faqat router (yoki L3 switch) yo'l ochadi.",
+            packets: [{ path: ["g1", "sw"], label: "→ Buxgalter", drop: true }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

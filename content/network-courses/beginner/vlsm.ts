@@ -65,6 +65,50 @@ export const vlsm: Lesson = {
         "Kanal 2   2 → /30  192.168.10.228 – .231",
         "Bo'sh: 192.168.10.232 dan .255 gacha",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "1-qadam · Savdo /25",
+            caption: "Eng kattasidan boshlaymiz: Savdo 100 host → /25 (126 host): 192.168.10.0 – .127.",
+            blocks: [
+              { id: "savdo", text: "Savdo /25", tone: "cyan", size: 5 },
+              { id: "free", text: "bo'sh", tone: "muted", size: 5 },
+            ],
+          },
+          {
+            label: "2-qadam · Kadrlar /26",
+            caption: "Kadrlar 50 host → /26 (62 host). Keyingi bo'sh joydan: .128 – .191.",
+            blocks: [
+              { id: "savdo", text: "Savdo /25", tone: "cyan", size: 5 },
+              { id: "kadr", text: "Kadrlar /26", tone: "green", size: 3.4 },
+              { id: "free", text: "bo'sh", tone: "muted", size: 1.6 },
+            ],
+          },
+          {
+            label: "3-qadam · IT /27",
+            caption: "IT 20 host → /27 (30 host): .192 – .223.",
+            blocks: [
+              { id: "savdo", text: "Savdo /25", tone: "cyan", size: 5 },
+              { id: "kadr", text: "Kadrlar /26", tone: "green", size: 3.4 },
+              { id: "it", text: "IT /27", tone: "violet", size: 2.4 },
+              { id: "free", text: "bo'sh", tone: "muted", size: 1.4 },
+            ],
+          },
+          {
+            label: "4-qadam · Kanallar /30",
+            caption: "Ikki router kanali, har biri /30 (2 host): .224 – .227 (K1) va .228 – .231 (K2). Qolgan .232 – .255 kelajak uchun bo'sh.",
+            blocks: [
+              { id: "savdo", text: "Savdo /25", tone: "cyan", size: 5 },
+              { id: "kadr", text: "Kadrlar /26", tone: "green", size: 3.4 },
+              { id: "it", text: "IT /27", tone: "violet", size: 2.4 },
+              { id: "k1", text: "K1", tone: "amber", size: 1.1 },
+              { id: "k2", text: "K2", tone: "amber", size: 1.1 },
+              { id: "free", text: "bo'sh", tone: "muted", size: 1.3 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -112,6 +156,35 @@ export const vlsm: Lesson = {
       title: "Jamlash (summarization)",
       body: "Router'lar bir nechta ketma-ket tarmoqni bitta yozuv bilan e'lon qilishi mumkin — marshrut jadvali kichrayadi. Shart: tarmoqlar soni 2 ning darajasi va boshlanishi shu blokka karrali bo'lishi kerak.",
       terminal: ["192.168.0.0/24 + 192.168.1.0/24  →  192.168.0.0/23", "10.1.4.0/24 ... 10.1.7.0/24 (4 ta) →  10.1.4.0/22"],
+      visual: {
+        kind: "flow",
+        title: "To'rtta tarmoq bitta jamlangan marshrut bilan e'lon qilinadi",
+        nodes: [
+          { id: "r1", label: "R1", device: "router", at: [0, 0], sub: "10.1.4–7.0/24" },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+        ],
+        links: [{ a: "r1", b: "r2", medium: "serial" }],
+        frames: [
+          {
+            caption: "R1 ortida 4 ta ketma-ket tarmoq bor: 10.1.4.0/24 dan 10.1.7.0/24 gacha.",
+            focus: ["r1"],
+            table: { title: "R1 ortidagi tarmoqlar", rows: ["10.1.4.0/24", "10.1.5.0/24", "10.1.6.0/24", "10.1.7.0/24"] },
+          },
+          {
+            caption: "Jamlashsiz R1 qo'shnisiga 4 ta alohida yozuv e'lon qiladi.",
+            packets: [{ path: ["r1", "r2"], label: "4 ta marshrut" }],
+            table: {
+              title: "R2 marshrut jadvali",
+              rows: ["10.1.4.0/24 → R1", "10.1.5.0/24 → R1", "10.1.6.0/24 → R1", "10.1.7.0/24 → R1"],
+            },
+          },
+          {
+            caption: "Jamlash bilan bitta yozuv yetadi: 10.1.4.0/22 to'rttala tarmoqni qamraydi (soni 4 = 2², boshlanishi 4 ga karrali).",
+            packets: [{ path: ["r1", "r2"], label: "10.1.4.0/22", tone: "green" }],
+            table: { title: "R2 marshrut jadvali", rows: ["10.1.4.0/22 → R1"] },
+          },
+        ],
+      },
     },
     {
       type: "input",
