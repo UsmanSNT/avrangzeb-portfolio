@@ -5,7 +5,7 @@ export const networkCoursesCopy = {
     eyebrow: "Tarmoq darslari",
     title: "Tarmoq mutaxassisi bo'lishning amaliy yo'li",
     subtitle:
-      "Har dars qisqa qadamlardan iborat: bir ekranda bitta fikr, darhol savol yoki mashq. Terminalda buyruq yozasiz, qog'ozda chizasiz, qo'lingiz ham o'rganadi.",
+      "Har dars qisqa qadamlardan iborat: bir ekranda bitta fikr, darhol savol yoki mashq. Paket yo'lini jonli chizmalarda kuzatasiz, real qurilmalarni qismma-qism ko'rasiz, terminalda buyruq yozasiz — qo'lingiz ham o'rganadi.",
   },
   method: {
     title: "Dars qanday o'tadi",
