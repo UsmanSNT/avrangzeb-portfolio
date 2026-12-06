@@ -136,6 +136,42 @@ export const linuxForNetops: Lesson = {
         "curl -I http://localhost:8080 — HTTP javobining faqat sarlavhalari.",
         "nc -zv 10.0.0.20 8080 — boshqa kompyuterdan port ochiqligini tekshirish.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Xizmat ishlayapti, lekin faqat 127.0.0.1 da tinglayotgan bo'lsa, tashqaridan ulanib bo'lmaydi",
+        nodes: [
+          { id: "pc", label: "Boshqa kompyuter", device: "laptop", at: [0, 0], sub: "10.0.0.5" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "srv", label: "Linux server", device: "server", at: [2, 0], sub: "10.0.0.20" },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "systemctl status: xizmat active. Lekin ss ko'rsatadiki, u faqat 127.0.0.1:8080 da tinglayapti — serverning o'zidan.",
+            focus: ["srv"],
+            table: { title: "ss -tlnp | grep 8080", rows: ["LISTEN 127.0.0.1:8080  users:((\"app\"))"] },
+          },
+          {
+            caption: "Boshqa kompyuterdan nc -zv 10.0.0.20 8080 — rad etildi: tarmoq ishlaydi, lekin xizmat tashqi manzilda tinglamaydi.",
+            packets: [
+              { path: ["pc", "sw", "srv"], label: "→ :8080", tone: "amber" },
+              { path: ["srv", "sw", "pc"], label: "refused", tone: "red", then: true },
+            ],
+            table: { title: "ss -tlnp | grep 8080", rows: ["LISTEN 127.0.0.1:8080  users:((\"app\"))"] },
+          },
+          {
+            caption: "Xizmat 0.0.0.0:8080 da tinglaydigan qilib sozlandi — endi ulanish muvaffaqiyatli. Uch savol: ishlayaptimi, qayerda tinglayapti, yetib boriladimi.",
+            packets: [
+              { path: ["pc", "sw", "srv"], label: "→ :8080" },
+              { path: ["srv", "sw", "pc"], label: "succeeded", tone: "green", then: true },
+            ],
+            table: { title: "ss -tlnp | grep 8080", rows: ["LISTEN 0.0.0.0:8080  users:((\"app\"))"] },
+          },
+        ],
+      },
     },
     {
       type: "cli",
@@ -189,6 +225,39 @@ export const linuxForNetops: Lesson = {
         "sudo tcpdump -i eth0 -w dump.pcap — faylga yozish (Wireshark uchun).",
         "Interfeys nomi eth0, ens33 yoki enp0s3 bo'lishi mumkin — ip a da ko'ring.",
       ],
+      visual: {
+        kind: "flow",
+        title: "tcpdump serverga nima kelganini va nima ketganini ko'rsatadi",
+        nodes: [
+          { id: "pc", label: "Klient", device: "laptop", at: [0, 0], sub: "10.0.0.5" },
+          { id: "r", label: "Router", device: "router", at: [1, 0] },
+          { id: "srv", label: "Server · tcpdump", device: "server", at: [2, 0], sub: "10.0.0.20" },
+        ],
+        links: [
+          { a: "pc", b: "r" },
+          { a: "r", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Klient ping yubordi. Serverda sudo tcpdump -i eth0 -n icmp ishlab turibdi — so'rov keldi.",
+            packets: [{ path: ["pc", "r", "srv"], label: "echo request" }],
+            table: { title: "tcpdump", rows: ["IP 10.0.0.5 > 10.0.0.20: ICMP echo request"] },
+          },
+          {
+            caption: "Server javob berdi va tcpdump uni ham ko'rsatdi. Demak server tomoni joyida.",
+            packets: [{ path: ["srv", "r", "pc"], label: "echo reply", tone: "green" }],
+            table: {
+              title: "tcpdump",
+              rows: ["IP 10.0.0.5 > 10.0.0.20: ICMP echo request", "IP 10.0.0.20 > 10.0.0.5: ICMP echo reply"],
+            },
+          },
+          {
+            caption: "Agar so'rov kelsa-yu, javob chiqmasa — muammo serverda (firewall yoki marshrut). So'rov umuman kelmasa — muammo yo'lda.",
+            packets: [{ path: ["pc", "r", "srv"], label: "echo request", tone: "amber" }],
+            table: { title: "tcpdump", rows: ["IP 10.0.0.5 > 10.0.0.20: ICMP echo request", "(javob yo'q)"] },
+          },
+        ],
+      },
     },
     {
       type: "type",

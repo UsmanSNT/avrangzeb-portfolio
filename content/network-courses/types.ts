@@ -144,6 +144,8 @@ export type Visual =
       kind: "flow";
       /** One sentence describing the whole scene (read by screen readers). */
       title: string;
+      /** Grid columns; defaults to the right-most node column + 1. Set it when zones reach past the last node. */
+      cols?: number;
       nodes: readonly SceneNode[];
       links: readonly SceneLink[];
       zones?: readonly SceneZone[];

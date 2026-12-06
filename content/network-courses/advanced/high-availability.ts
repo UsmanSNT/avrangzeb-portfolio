@@ -21,6 +21,32 @@ export const highAvailability: Lesson = {
       type: "learn",
       title: "Bitta nuqta — bitta xavf",
       body: "Ofisdagi barcha kompyuterlar bitta uplink kabeli va bitta gateway router orqali ishlasa, ulardan biri ishdan chiqqanda butun ofis to'xtaydi. Korxona tarmoqlarida shuning uchun ikki narsa zaxiralanadi: kanallar (EtherChannel) va gateway (FHRP: HSRP, VRRP, GLBP).",
+      visual: {
+        kind: "flow",
+        title: "Yagona uplink uzilsa, butun ofis to'xtaydi",
+        nodes: [
+          { id: "users", label: "200 xodim", device: "pc", at: [0, 0] },
+          { id: "sw", label: "Access switch", device: "switch", at: [1, 0] },
+          { id: "r", label: "Gateway", device: "router", at: [2, 0] },
+          { id: "net", label: "Internet", device: "cloud", at: [3, 0] },
+        ],
+        links: [
+          { a: "users", b: "sw" },
+          { a: "sw", b: "r", label: "yagona uplink" },
+          { a: "r", b: "net" },
+        ],
+        frames: [
+          {
+            caption: "Hamma trafik bitta uplink kabeli va bitta gateway orqali o'tadi.",
+            packets: [{ path: ["users", "sw", "r", "net"], label: "Trafik" }],
+          },
+          {
+            caption: "Uplink uzildi (yoki router o'chdi) — 200 kishi tarmoqsiz qoldi. Korxona tarmoqlarida kanal ham, gateway ham zaxiralanadi.",
+            blocked: [["sw", "r"]],
+            packets: [{ path: ["users", "sw", "r"], label: "Trafik", drop: true }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -31,6 +57,19 @@ export const highAvailability: Lesson = {
         "Bitta kanalda 8 tagacha faol port.",
         "Trafik oqimlar bo'yicha taqsimlanadi (MAC yoki IP xeshi): bitta oqim bitta kabeldan boradi, shuning uchun bitta faylni yuklash ikki baravar tezlashmaydi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Oddiy 2 kabel", tone: "amber" },
+          { title: "EtherChannel (Po1)", tone: "green" },
+        ],
+        rows: [
+          { label: "STP", values: ["Bittasini bloklaydi — zaxirada bo'sh turadi", "Bitta mantiqiy kanal ko'radi — ikkalasi ishlaydi"] },
+          { label: "O'tkazuvchanlik", values: ["1 Gbit/s", "2 × 1 Gbit/s (oqimlar bo'yicha taqsimlanadi)"] },
+          { label: "Kabel uzilsa", values: ["STP qayta hisoblaydi — sekundlab uzilish", "Qolgan kabel darhol ishlaydi"] },
+          { label: "Bitta oqim", values: ["1 Gbit/s", "Baribir 1 Gbit/s: bitta oqim bitta kabeldan"] },
+        ],
+      },
     },
     {
       type: "learn",
@@ -43,6 +82,19 @@ export const highAvailability: Lesson = {
         "passive + passive → kanal qurilmaydi: ikkalasi ham kutadi.",
         "on — muzokarasiz, majburiy. Faqat qarshi tomon ham on bo'lsa ishlaydi; xato sozlansa, halqa xavfi bor.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "active", tone: "green" },
+          { title: "passive", tone: "cyan" },
+          { title: "on", tone: "amber" },
+        ],
+        rows: [
+          { label: "Qarshi tomon: active", values: ["Kanal quriladi ✓", "Kanal quriladi ✓", "Qurilmaydi: on muzokara qilmaydi"] },
+          { label: "Qarshi tomon: passive", values: ["Kanal quriladi ✓", "Qurilmaydi: ikkalasi kutadi", "Qurilmaydi"] },
+          { label: "Qarshi tomon: on", values: ["Qurilmaydi", "Qurilmaydi", "Kanal quriladi (muzokarasiz, xavfli)"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -142,6 +194,51 @@ export const highAvailability: Lesson = {
         "VRRP — ochiq standart, g'oyasi bir xil.",
         "GLBP — Cisco; yukni bir nechta router o'rtasida taqsimlaydi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "HSRP: active router ishdan chiqsa, standby virtual manzillarni o'ziga oladi",
+        nodes: [
+          { id: "pc", label: "Kompyuterlar", device: "pc", at: [0, 0.5], sub: "gw 192.168.1.1" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0.5] },
+          { id: "r1", label: "R1", device: "router", at: [2, 0], sub: ".2 · priority 110" },
+          { id: "r2", label: "R2", device: "router", at: [2, 1], sub: ".3 · priority 100" },
+          { id: "net", label: "Internet", device: "cloud", at: [3, 0.5] },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "r1" },
+          { a: "sw", b: "r2" },
+          { a: "r1", b: "net" },
+          { a: "r2", b: "net" },
+        ],
+        frames: [
+          {
+            caption: "Kompyuterlar gateway sifatida virtual IP 192.168.1.1 ni biladi. Hozir u R1 da (active) — trafik R1 orqali.",
+            packets: [{ path: ["pc", "sw", "r1", "net"], label: "→ 192.168.1.1" }],
+            table: { title: "HSRP guruh 10", rows: ["Virtual IP: 192.168.1.1", "Virtual MAC: 0000.0c07.ac0a", "Active: R1 · Standby: R2"] },
+          },
+          {
+            caption: "R1 va R2 har 3 soniyada Hello almashadi: «tirikman».",
+            packets: [
+              { path: ["r1", "sw", "r2"], label: "Hello", tone: "violet" },
+              { path: ["r2", "sw", "r1"], label: "Hello", tone: "violet", then: true },
+            ],
+            table: { title: "HSRP guruh 10", rows: ["Virtual IP: 192.168.1.1", "Virtual MAC: 0000.0c07.ac0a", "Active: R1 · Standby: R2"] },
+          },
+          {
+            caption: "R1 ishdan chiqdi: Hello'lar to'xtadi. Hold vaqti (10 s) o'tgach, R2 active bo'ladi.",
+            blocked: [["sw", "r1"]],
+            focus: ["r2"],
+            table: { title: "HSRP guruh 10", rows: ["Virtual IP: 192.168.1.1", "Virtual MAC: 0000.0c07.ac0a", "Active: R2 · Standby: —"] },
+          },
+          {
+            caption: "R2 o'sha virtual IP va MAC bilan trafikni uzatadi. Kompyuterlar sozlamasini o'zgartirmadi — ular hech narsani sezmadi.",
+            blocked: [["sw", "r1"]],
+            packets: [{ path: ["pc", "sw", "r2", "net"], label: "→ 192.168.1.1", tone: "green" }],
+            table: { title: "HSRP guruh 10", rows: ["Virtual IP: 192.168.1.1", "Virtual MAC: 0000.0c07.ac0a", "Active: R2 · Standby: —"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",

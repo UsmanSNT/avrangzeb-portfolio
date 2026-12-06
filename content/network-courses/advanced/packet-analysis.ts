@@ -32,6 +32,41 @@ export const packetAnalysis: Lesson = {
         "Ikki nuqtada bir vaqtda (klient va server yonida) — paket qayerda yo'qolganini aniqlash uchun.",
         "Faqat o'zingiz mas'ul bo'lgan va ruxsat berilgan tarmoqda ushlang: trafikda parollar va shaxsiy ma'lumotlar bo'lishi mumkin.",
       ],
+      visual: {
+        kind: "flow",
+        title: "SPAN: switch bir port trafigining nusxasini analizatorga yuboradi",
+        nodes: [
+          { id: "pc", label: "Foydalanuvchi", device: "pc", at: [0, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "srv", label: "Server", device: "server", at: [2, 0] },
+          { id: "ws", label: "Wireshark", device: "laptop", at: [1, 1], sub: "SPAN port" },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "srv" },
+          { a: "sw", b: "ws" },
+        ],
+        frames: [
+          {
+            caption: "Foydalanuvchi serverga murojaat qilyapti. Analizator bu kabelda emas — trafikni o'zi ko'rmaydi.",
+            packets: [{ path: ["pc", "sw", "srv"], label: "So'rov" }],
+          },
+          {
+            caption: "Switch'da SPAN (port mirroring) yoqildi: foydalanuvchi portining har bir kadri nusxalanib, analizator portiga ham chiqadi.",
+            packets: [
+              { path: ["pc", "sw", "srv"], label: "So'rov" },
+              { path: ["sw", "ws"], label: "nusxa", tone: "violet", then: true },
+            ],
+          },
+          {
+            caption: "Javob ham nusxalanadi. Endi Wireshark'da ikkala yo'nalish ko'rinadi — taxmin o'rniga dalil.",
+            packets: [
+              { path: ["srv", "sw", "pc"], label: "Javob", tone: "green" },
+              { path: ["sw", "ws"], label: "nusxa", tone: "violet", then: true },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "cli",
@@ -70,6 +105,19 @@ export const packetAnalysis: Lesson = {
         "Display filter — ushlab bo'lingandan KEYIN: faqat ko'rsatishni toraytiradi, hech narsa o'chmaydi. Masalan: ip.addr == 192.168.1.20 && dns.",
         "BPF'da so'zlar (host, port, and, not), display filter'da maydon nomlari (ip.addr, tcp.port) va belgilar (==, &&, !).",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Capture filter (BPF)", tone: "amber" },
+          { title: "Display filter", tone: "cyan" },
+        ],
+        rows: [
+          { label: "Qachon ishlaydi", values: ["Ushlashdan OLDIN: faqat mos paketlar yoziladi", "Ushlab bo'lingandan KEYIN: faqat ko'rsatish torayadi"] },
+          { label: "Sintaksis", values: ["So'zlar: host, port, and, not", "Maydonlar: ip.addr, tcp.port; belgilar ==, &&, !"] },
+          { label: "Misol", values: ["host 192.168.1.20 and port 53", "ip.addr == 192.168.1.20 && dns"] },
+          { label: "Xato qilsangiz", values: ["Kerakli paket umuman yozilmaydi", "Filtrni o'zgartirasiz — hech narsa yo'qolmaydi"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -168,6 +216,34 @@ export const packetAnalysis: Lesson = {
         "TCP ZeroWindow — qabul qiluvchi ulgurmayapti: muammo tarmoqda emas, server yoki ilovada.",
         "Statistics → Conversations va I/O Graph — kim ko'p trafik yaratmoqda va qachon.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Retransmission yo'ldagi muammoni, ZeroWindow esa serverdagi muammoni ko'rsatadi",
+        nodes: [
+          { id: "pc", label: "Klient", device: "laptop", at: [0, 0] },
+          { id: "r", label: "Router", device: "router", at: [1, 0] },
+          { id: "srv", label: "Server", device: "server", at: [2, 0] },
+        ],
+        links: [
+          { a: "pc", b: "r" },
+          { a: "r", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Segment yo'lda yo'qoldi va qayta yuborildi. Bunday paketlar ko'p bo'lsa — tiqilish, xatoli kabel yoki Wi-Fi shovqini.",
+            packets: [
+              { path: ["pc", "r"], label: "seq 1001", drop: true },
+              { path: ["pc", "r", "srv"], label: "seq 1001 (qayta)", tone: "amber", then: true },
+            ],
+            table: { title: "Wireshark", rows: ["[TCP Retransmission] seq=1001"] },
+          },
+          {
+            caption: "Server «Window = 0» deydi: buferi to'la, ma'lumotni qabul qilishga ulgurmayapti. Tarmoq aybdor emas — server yoki ilovani tekshiring.",
+            packets: [{ path: ["srv", "r", "pc"], label: "Win=0", tone: "red" }],
+            table: { title: "Wireshark", rows: ["[TCP Retransmission] seq=1001", "[TCP ZeroWindow] Win=0"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -186,6 +262,17 @@ export const packetAnalysis: Lesson = {
         "-n — nomlarni aniqlamaslik (tezroq va aniqroq); -c 100 — 100 paketdan keyin to'xtash.",
         "-w fayl.pcap — keyin Wireshark'da ochish uchun faylga yozish.",
       ],
+      visual: {
+        kind: "sequence",
+        actors: ["Klient", "Server"],
+        messages: [
+          { from: 0, to: 1, label: "[S]  SYN", note: "Flags [S] — ulanish boshlanishi." },
+          { from: 1, to: 0, label: "[S.]  SYN/ACK", note: "Nuqta ACK bayrog'ini bildiradi: [S.] — SYN va ACK birga." },
+          { from: 0, to: 1, label: "[.]  ACK", note: "Faqat nuqta — oddiy tasdiq. Ulanish o'rnatildi." },
+          { from: 0, to: 1, label: "[P.]  ma'lumot", note: "[P.] — PSH/ACK: ilova ma'lumoti ketyapti (masalan, HTTP so'rovi)." },
+          { from: 1, to: 0, label: "[F.]  FIN", note: "[F.] — tartibli yopish. Agar [R] ko'rsangiz — ulanish keskin uzilgan (RST)." },
+        ],
+      },
     },
     {
       type: "cli",

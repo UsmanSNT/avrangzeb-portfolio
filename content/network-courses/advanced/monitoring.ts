@@ -21,6 +21,43 @@ export const monitoring: Lesson = {
       type: "learn",
       title: "Foydalanuvchidan oldin bilish",
       body: "Yaxshi tarmoq jamoasi muammoni foydalanuvchi qo'ng'iroq qilishidan oldin biladi. Buning uchun qurilmalar o'z hodisalarini markaziy serverga yuboradi, monitoring tizimi esa ularning holatini doimiy so'rab turadi.",
+      visual: {
+        kind: "flow",
+        title: "Monitoring tizimi qurilmalarni so'raydi, hodisalarni qabul qiladi va navbatchini ogohlantiradi",
+        nodes: [
+          { id: "mon", label: "Monitoring", device: "server", at: [1, 0] },
+          { id: "admin", label: "Navbatchi", device: "phone", at: [2, 0] },
+          { id: "r1", label: "R1", device: "router", at: [0, 1] },
+          { id: "sw", label: "SW1", device: "switch", at: [1, 1] },
+          { id: "fw", label: "Firewall", device: "firewall", at: [2, 1] },
+        ],
+        links: [
+          { a: "mon", b: "r1" },
+          { a: "mon", b: "sw" },
+          { a: "mon", b: "fw" },
+          { a: "mon", b: "admin", medium: "wireless" },
+        ],
+        frames: [
+          {
+            caption: "Monitoring har daqiqada qurilmalardan CPU, xotira va trafikni so'raydi (SNMP).",
+            packets: [
+              { path: ["mon", "r1"], label: "SNMP GET", tone: "violet" },
+              { path: ["mon", "sw"], label: "SNMP GET", tone: "violet" },
+              { path: ["mon", "fw"], label: "SNMP GET", tone: "violet" },
+            ],
+          },
+          {
+            caption: "SW1 da uplink porti o'chdi — switch o'zi darhol xabar yuboradi (syslog va SNMP trap).",
+            packets: [{ path: ["sw", "mon"], label: "LINK DOWN", tone: "red" }],
+            table: { title: "Hodisalar", rows: ["09:14:02 SW1 %LINK-3-UPDOWN Gi0/1 down"] },
+          },
+          {
+            caption: "Monitoring navbatchiga ogohlantirish yuboradi — foydalanuvchilar qo'ng'iroq qilishidan oldin.",
+            packets: [{ path: ["mon", "admin"], label: "Ogohlantirish", tone: "amber" }],
+            table: { title: "Hodisalar", rows: ["09:14:02 SW1 %LINK-3-UPDOWN Gi0/1 down", "09:14:05 → navbatchiga xabar yuborildi"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -58,6 +95,37 @@ export const monitoring: Lesson = {
       type: "learn",
       title: "Vaqt — hamma narsaning asosi",
       body: "Nosozlik paytida bir nechta qurilma loglarini solishtirasiz. Agar soatlar har xil bo'lsa, voqealar ketma-ketligini tiklab bo'lmaydi. NTP barcha qurilmalarni bitta vaqt manbaiga moslaydi. Sertifikatlar va autentifikatsiya ham to'g'ri vaqtni talab qiladi.",
+      visual: {
+        kind: "flow",
+        title: "NTP barcha qurilmalar soatini bitta manbaga moslaydi",
+        nodes: [
+          { id: "ntp", label: "NTP server", device: "server", at: [1, 0] },
+          { id: "r1", label: "R1", device: "router", at: [0, 1] },
+          { id: "sw", label: "SW1", device: "switch", at: [2, 1] },
+        ],
+        links: [
+          { a: "ntp", b: "r1" },
+          { a: "ntp", b: "sw" },
+        ],
+        frames: [
+          {
+            caption: "Soatlar har xil: loglarga ko'ra SW1 dagi xato R1 dagi uzilishdan 20 daqiqa OLDIN bo'lgan. Bu chalg'itadi.",
+            focus: ["r1", "sw"],
+            table: { title: "Loglar", rows: ["R1   09:14:02  Gi0/0 down", "SW1  08:52:40  Gi0/1 err-disabled"] },
+          },
+          {
+            caption: "NTP yoqildi: qurilmalar vaqtni bitta serverdan olishadi.",
+            packets: [
+              { path: ["ntp", "r1"], label: "NTP", tone: "violet" },
+              { path: ["ntp", "sw"], label: "NTP", tone: "violet" },
+            ],
+          },
+          {
+            caption: "Endi voqealar to'g'ri tartibda: avval SW1 porti o'chdi, 2 soniyadan keyin R1 dagi kanal uzildi. Sabab topildi.",
+            table: { title: "Loglar", rows: ["SW1  09:14:00  Gi0/1 err-disabled", "R1   09:14:02  Gi0/0 down"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -111,6 +179,15 @@ export const monitoring: Lesson = {
         "SNMPv2c — «community» paroli ochiq matnda yuboriladi.",
         "SNMPv3 — foydalanuvchi, autentifikatsiya va shifrlash (authPriv). Yangi tarmoqlarda faqat shu.",
       ],
+      visual: {
+        kind: "sequence",
+        actors: ["Monitoring", "Switch"],
+        messages: [
+          { from: 0, to: 1, label: "GET ifInOctets (UDP 161)", note: "Monitoring so'raydi: interfeysdan qancha bayt kirdi?" },
+          { from: 1, to: 0, label: "Javob: 1 234 567 890", note: "Switch hisoblagich qiymatini qaytaradi. Ikki so'rov orasidagi farqdan trafik tezligi hisoblanadi." },
+          { from: 1, to: 0, label: "TRAP: Gi0/1 down (UDP 162)", note: "Trap'ni so'ralmasa ham switch o'zi yuboradi — muhim hodisa haqida darhol xabar." },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -170,6 +247,39 @@ export const monitoring: Lesson = {
       type: "learn",
       title: "NetFlow: kanalni kim band qilmoqda?",
       body: "SNMP «kanal 95% band» deydi, lekin kim tomonidan ekanini aytmaydi. NetFlow har oqim haqida yozuv yuboradi: manba, manzil, portlar va baytlar soni. Kollektor (masalan, ntopng yoki Elastic) undan «eng ko'p trafik yaratganlar» ro'yxatini tuzadi.",
+      visual: {
+        kind: "flow",
+        title: "NetFlow: router oqimlar haqida yozuvlarni kollektorga yuboradi",
+        nodes: [
+          { id: "users", label: "Ofis", device: "pc", at: [0, 0] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "net", label: "Internet", device: "cloud", at: [2, 0] },
+          { id: "col", label: "Kollektor", device: "server", at: [1, 1] },
+        ],
+        links: [
+          { a: "users", b: "r1" },
+          { a: "r1", b: "net" },
+          { a: "r1", b: "col" },
+        ],
+        frames: [
+          {
+            caption: "SNMP «kanal 95% band» deydi, lekin kim tomonidan — aytmaydi. Trafik oqmoqda.",
+            packets: [
+              { path: ["users", "r1", "net"], label: "Oqim 1" },
+              { path: ["users", "r1", "net"], label: "Oqim 2", tone: "violet", then: true },
+            ],
+          },
+          {
+            caption: "R1 har oqim haqida yozuv yuboradi: manba, manzil, portlar va baytlar soni.",
+            packets: [{ path: ["r1", "col"], label: "NetFlow", tone: "amber" }],
+          },
+          {
+            caption: "Kollektor «eng ko'p trafik yaratganlar» ro'yxatini tuzadi — aybdor bir qarashda ko'rinadi.",
+            focus: ["col"],
+            table: { title: "Top talkers", rows: ["10.10.10.45 → cloud-backup:443   38 GB", "10.10.10.12 → video:443          4 GB", "10.10.10.30 → mail:993            0,2 GB"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

@@ -27,6 +27,20 @@ export const wanVpn: Lesson = {
         "4G/5G — zaxira kanal sifatida.",
         "SD-WAN — bir nechta kanalni birlashtirib, trafikni markazdan siyosat bo'yicha boshqaradi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Internet", tone: "cyan" },
+          { title: "MPLS / ajratilgan", tone: "violet" },
+          { title: "4G/5G", tone: "amber" },
+          { title: "SD-WAN", tone: "green" },
+        ],
+        rows: [
+          { label: "Narx", values: ["Arzon", "Qimmat", "O'rtacha, trafikka qarab", "Kanallarga qarab"] },
+          { label: "Sifat", values: ["Kafolatsiz", "Kafolatli (SLA)", "O'zgaruvchan", "Bir nechta kanalni birlashtiradi"] },
+          { label: "Qachon", values: ["Kichik filiallar", "Muhim ilovalar, bank tarmoqlari", "Zaxira kanal", "Ko'p filialli korxonalar"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -48,6 +62,33 @@ export const wanVpn: Lesson = {
         "Site-to-site — ofis router'i/firewall'i boshqa ofis bilan doimiy tunnel quradi. Foydalanuvchi buni sezmaydi.",
         "Remote-access — xodim noutbukidagi dastur orqali uydan ofisga ulanadi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Site-to-site va remote-access VPN tunnellari",
+        nodes: [
+          { id: "hqpc", label: "HQ xodimi", device: "pc", at: [0, 0] },
+          { id: "hq", label: "HQ router", device: "router", at: [1, 0] },
+          { id: "br", label: "Filial router", device: "router", at: [3, 0] },
+          { id: "brsrv", label: "Filial server", device: "server", at: [4, 0] },
+          { id: "home", label: "Uydagi xodim", device: "laptop", at: [2, 1] },
+        ],
+        links: [
+          { a: "hqpc", b: "hq" },
+          { a: "hq", b: "br", medium: "tunnel", label: "site-to-site" },
+          { a: "br", b: "brsrv" },
+          { a: "home", b: "hq", medium: "tunnel", label: "remote" },
+        ],
+        frames: [
+          {
+            caption: "Site-to-site: ikki ofis router'lari orasida doimiy shifrlangan tunnel. Xodim buni sezmaydi — filial serveri xuddi qo'shni xonadagidek.",
+            packets: [{ path: ["hqpc", "hq", "br", "brsrv"], label: "Shifrlangan", tone: "green" }],
+          },
+          {
+            caption: "Remote-access: uydagi xodim noutbukidagi VPN dasturi orqali ofisga tunnel quradi.",
+            packets: [{ path: ["home", "hq", "hqpc"], label: "Shifrlangan", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -60,6 +101,39 @@ export const wanVpn: Lesson = {
       type: "learn",
       title: "IPsec qanday himoya qiladi",
       body: "IPsec to'rt narsani ta'minlaydi: maxfiylik (shifrlash, masalan AES), yaxlitlik (xesh, masalan SHA), autentifikatsiya (umumiy kalit yoki sertifikat) va qayta yuborishdan himoya. Kalitlarni IKE protokoli kelishadi.",
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "Asl paket",
+            caption: "Ofisdan ofisga ketayotgan oddiy paket: ichki manzillar va ochiq ma'lumot.",
+            blocks: [
+              { id: "ip", text: "IP 10.10 → 10.20", tone: "cyan", size: 1.6 },
+              { id: "tcp", text: "TCP", tone: "violet", size: 0.9 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 2 },
+            ],
+          },
+          {
+            label: "Shifrlash",
+            caption: "IPsec asl paketni to'liq shifrlaydi (AES) va oxiriga yaxlitlik belgisini (SHA) qo'shadi — yo'lda hech kim o'qiy yoki o'zgartira olmaydi.",
+            blocks: [
+              { id: "esp", text: "ESP", tone: "amber", size: 0.9 },
+              { id: "enc", text: "Shifrlangan asl paket", tone: "muted", size: 4.5 },
+              { id: "auth", text: "Auth", tone: "amber", size: 0.9 },
+            ],
+          },
+          {
+            label: "Tunnel mode",
+            caption: "Oldiga yangi IP sarlavha qo'shiladi: ofislarning ommaviy manzillari. Internet faqat shu tashqi sarlavhani ko'radi.",
+            blocks: [
+              { id: "newip", text: "Yangi IP 203.0.113.2 → 198.51.100.2", tone: "blue", size: 2.2 },
+              { id: "esp", text: "ESP", tone: "amber", size: 0.9 },
+              { id: "enc", text: "Shifrlangan asl paket", tone: "muted", size: 3 },
+              { id: "auth", text: "Auth", tone: "amber", size: 0.9 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "order",
@@ -77,15 +151,34 @@ export const wanVpn: Lesson = {
       title: "GRE tunnel",
       body: "GRE — sodda tunnel: bir paketni boshqasining ichiga soladi. U multicast'ni ham tashiydi, shuning uchun uning ustidan OSPF ishlaydi. Lekin GRE shifrlamaydi — amalda «GRE over IPsec» ishlatiladi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "GRE tunnel: ikki router to'g'ridan-to'g'ri qo'shnidek, aslida esa internet orqali",
         nodes: [
-          { id: "hq", label: "HQ-R1 · 172.16.0.1", icon: "router" },
-          { id: "net", label: "Internet", icon: "cloud" },
-          { id: "br", label: "BR-R1 · 172.16.0.2", icon: "router" },
+          { id: "net", label: "Internet", device: "cloud", at: [1, 0] },
+          { id: "hq", label: "HQ-R1", device: "router", at: [0, 1], sub: "172.16.0.1" },
+          { id: "br", label: "BR-R1", device: "router", at: [2, 1], sub: "172.16.0.2" },
         ],
         links: [
-          ["hq", "net"],
-          ["net", "br"],
+          { a: "hq", b: "net", medium: "fiber" },
+          { a: "net", b: "br", medium: "fiber" },
+          { a: "hq", b: "br", medium: "tunnel", label: "Tunnel0" },
+        ],
+        frames: [
+          {
+            caption: "Jismonan paketlar internet orqali yuradi: GRE ularni ommaviy manzillar bilan yangi sarlavhaga o'raydi.",
+            packets: [{ path: ["hq", "net", "br"], label: "GRE paket", tone: "violet" }],
+          },
+          {
+            caption: "Router'lar uchun esa tunnel — oddiy kanal: 172.16.0.0/30 ichida ikki qo'shni. OSPF Hello (multicast) ham tunneldan bemalol o'tadi.",
+            packets: [
+              { path: ["hq", "br"], label: "OSPF Hello", tone: "green" },
+              { path: ["br", "hq"], label: "OSPF Hello", tone: "green", then: true },
+            ],
+          },
+          {
+            caption: "Diqqat: GRE shifrlamaydi. Amalda tunnel IPsec bilan himoyalanadi — «GRE over IPsec».",
+            focus: ["hq", "br"],
+          },
         ],
       },
     },
@@ -204,6 +297,36 @@ export const wanVpn: Lesson = {
         "permit ip 10.10.0.0 0.0.255.255 any — qolgan (internet) trafik tarjima qilinadi.",
         "ip nat inside source list NAT interface gigabitEthernet0/1 overload — PAT shu ACL bilan ishlaydi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "NAT ofislararo trafikni tarjima qilib yuborsa, u tunnelga tushmaydi",
+        nodes: [
+          { id: "pc", label: "HQ xodimi", device: "pc", at: [0, 0], sub: "10.10.10.5" },
+          { id: "hq", label: "HQ router · PAT", device: "router", at: [1, 0] },
+          { id: "net", label: "Internet", device: "cloud", at: [2, 1] },
+          { id: "br", label: "Filial", device: "router", at: [3, 0], sub: "10.20.40.0/24" },
+        ],
+        links: [
+          { a: "pc", b: "hq" },
+          { a: "hq", b: "net" },
+          { a: "net", b: "br" },
+          { a: "hq", b: "br", medium: "tunnel", label: "IPsec" },
+        ],
+        frames: [
+          {
+            caption: "Muammo: paket avval NAT'dan o'tdi — manba 10.10.10.5 ommaviy manzilga almashdi. Crypto ACL faqat 10.10.x.x → 10.20.40.x ni taniydi, paket tunnelga tushmaydi.",
+            packets: [{ path: ["pc", "hq", "net"], label: "src 203.0.113.2", tone: "red", drop: true }],
+          },
+          {
+            caption: "Yechim: NAT ACL'ida ofislararo trafik deny — u tarjima qilinmaydi, crypto ACL'ga mos keladi va tunnelga tushadi.",
+            packets: [{ path: ["pc", "hq", "br"], label: "src 10.10.10.5", tone: "green" }],
+          },
+          {
+            caption: "Qolgan internet trafigi esa odatdagidek PAT bilan chiqadi.",
+            packets: [{ path: ["pc", "hq", "net"], label: "Internet", tone: "violet" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -222,6 +345,42 @@ export const wanVpn: Lesson = {
       title: "Amaliy maslahat: MTU",
       body: "Tunnel har paketga qo'shimcha sarlavha qo'shadi (GRE — 24 bayt, IPsec bilan undan ham ko'p). Katta paketlar bo'linib ketmasligi uchun tunnel interfeysida odatda MTU kamaytiriladi.",
       terminal: ["HQ-R1(config-if)# ip mtu 1400", "HQ-R1(config-if)# ip tcp adjust-mss 1360"],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "Oddiy paket · 1500 B",
+            caption: "Ethernet'da paket ko'pi bilan 1500 bayt (MTU).",
+            blocks: [
+              { id: "ip", text: "IP 20", tone: "cyan", size: 1 },
+              { id: "tcp", text: "TCP 20", tone: "violet", size: 1 },
+              { id: "data", text: "Ma'lumot 1460", tone: "green", size: 5 },
+            ],
+          },
+          {
+            label: "GRE ichida · 1524 B",
+            caption: "Tunnel yangi IP (20) va GRE (4) sarlavhasini qo'shdi: 1524 bayt — MTU'dan katta, paket bo'linadi yoki tashlanadi.",
+            blocks: [
+              { id: "outer", text: "Yangi IP 20", tone: "blue", size: 1 },
+              { id: "gre", text: "GRE 4", tone: "amber", size: 0.6 },
+              { id: "ip", text: "IP 20", tone: "cyan", size: 1 },
+              { id: "tcp", text: "TCP 20", tone: "violet", size: 1 },
+              { id: "data", text: "Ma'lumot 1460", tone: "red", size: 5 },
+            ],
+          },
+          {
+            label: "ip mtu 1400 · adjust-mss 1360",
+            caption: "Tunnelda MTU 1400 va MSS 1360 qilinadi: ma'lumot qismi kichrayadi, sarlavhalar bilan birga ham 1500 dan oshmaydi.",
+            blocks: [
+              { id: "outer", text: "Yangi IP 20", tone: "blue", size: 1 },
+              { id: "gre", text: "GRE 4", tone: "amber", size: 0.6 },
+              { id: "ip", text: "IP 20", tone: "cyan", size: 1 },
+              { id: "tcp", text: "TCP 20", tone: "violet", size: 1 },
+              { id: "data2", text: "Ma'lumot 1360", tone: "green", size: 4.5 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "input",

@@ -130,6 +130,17 @@ export const documentation: Lesson = {
         "Qadamma-qadam reja va tekshirish usuli.",
         "Rollback rejasi — muvaffaqiyatsiz bo'lsa, qanday qaytariladi.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "Change request", tone: "cyan", note: "Nima va nega o'zgaradi, kimga ta'sir qiladi, xavf darajasi." },
+          { label: "Ko'rib chiqish", tone: "violet", note: "Hamkasb va rahbar rejani tekshiradi va tasdiqlaydi." },
+          { label: "Texnik oyna", duration: "masalan, 23:00", tone: "amber", note: "O'zgarish foydalanuvchilar eng kam bo'lgan vaqtga rejalashtiriladi." },
+          { label: "Bajarish va tekshirish", tone: "green", note: "Qadamma-qadam reja bo'yicha; har qadamdan keyin tekshiruv." },
+          { label: "Rollback (kerak bo'lsa)", tone: "red", note: "Natija yomon bo'lsa — oldindan yozilgan reja bilan darhol eski holatga." },
+          { label: "Hujjatlash", tone: "muted", note: "Diagramma, IP reja va o'zgarishlar tarixi yangilanadi." },
+        ],
+      },
     },
     {
       type: "order",

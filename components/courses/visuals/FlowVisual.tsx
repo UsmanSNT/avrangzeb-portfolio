@@ -136,7 +136,7 @@ export function FlowVisual({ visual }: { visual: FlowVisualData }) {
   const frame = visual.frames[player.index];
 
   // Columns span 0 … (right-most column + 1); fractional positions sit between columns.
-  const cols = Math.max(0, ...visual.nodes.map((node) => node.at[0])) + 1;
+  const cols = visual.cols ?? Math.max(0, ...visual.nodes.map((node) => node.at[0])) + 1;
   const placed: PlacedNode[] = visual.nodes.map((node) => ({
     id: node.id,
     label: node.label,
