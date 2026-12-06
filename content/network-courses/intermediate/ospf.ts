@@ -21,18 +21,130 @@ export const ospf: Lesson = {
       type: "learn",
       title: "Nega dinamik marshrutlash?",
       body: "10 ta router'li tarmoqda statik marshrutlar yuzlab qatorga yetadi, bitta kabel uzilsa esa hammasini qo'lda o'zgartirish kerak. Dinamik protokol router'larga yo'llarni o'zaro almashish va o'zgarishga avtomatik moslashishni o'rgatadi.",
+      visual: {
+        kind: "flow",
+        title: "Kabel uzilganda dinamik protokol yangi yo'lni o'zi topadi",
+        nodes: [
+          { id: "lan", label: "Ofis", device: "pc", at: [0, 0.5] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0.5] },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+          { id: "r3", label: "R3", device: "router", at: [2, 1] },
+          { id: "r4", label: "R4", device: "router", at: [3, 0.5] },
+          { id: "srv", label: "Server", device: "server", at: [4, 0.5] },
+        ],
+        links: [
+          { a: "lan", b: "r1" },
+          { a: "r1", b: "r2" },
+          { a: "r1", b: "r3" },
+          { a: "r2", b: "r4" },
+          { a: "r3", b: "r4" },
+          { a: "r4", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Trafik R2 orqali serverga ketyapti.",
+            packets: [{ path: ["lan", "r1", "r2", "r4", "srv"], label: "Trafik" }],
+          },
+          {
+            caption: "R2–R4 kabeli uzildi. Statik marshrutlar bo'lsa, paketlar administrator kelib qo'lda o'zgartirguncha yo'qolib turardi.",
+            blocked: [["r2", "r4"]],
+            packets: [{ path: ["lan", "r1", "r2"], label: "Trafik", drop: true }],
+          },
+          {
+            caption: "OSPF router'lari o'zgarish haqida bir-biriga darhol xabar beradi (LSA).",
+            blocked: [["r2", "r4"]],
+            packets: [
+              { path: ["r2", "r1", "r3"], label: "LSA", tone: "violet" },
+              { path: ["r4", "r3"], label: "LSA", tone: "violet" },
+            ],
+          },
+          {
+            caption: "Har router yo'lni qayta hisoblaydi — soniyalar ichida trafik R3 orqali boradi. Hech kim aralashmadi.",
+            blocked: [["r2", "r4"]],
+            packets: [{ path: ["lan", "r1", "r3", "r4", "srv"], label: "Trafik", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
       title: "OSPF qanday ishlaydi",
       body: "OSPF — ochiq standart, link-state protokol. Har router o'z ulanishlari haqida xabar tarqatadi, natijada hammada bir xil tarmoq xaritasi (LSDB) bo'ladi. Har router xaritadan Dijkstra (SPF) algoritmi bilan eng arzon yo'lni o'zi hisoblaydi.",
       points: ["Tez moslashadi (konvergensiya).", "Har qanday ishlab chiqaruvchi qurilmasida ishlaydi.", "Katta tarmoqlarni zonalarga (area) bo'ladi; markaz — area 0."],
+      visual: {
+        kind: "flow",
+        title: "LSA'lar tarqaladi, har routerda bir xil xarita (LSDB) yig'iladi",
+        nodes: [
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "r2", label: "R2", device: "router", at: [0, 1] },
+          { id: "r3", label: "R3", device: "router", at: [2, 1] },
+        ],
+        links: [
+          { a: "r1", b: "r2" },
+          { a: "r1", b: "r3" },
+          { a: "r2", b: "r3" },
+        ],
+        frames: [
+          {
+            caption: "R1 o'z ulanishlari haqida LSA tarqatadi: «Men R2 va R3 ga ulanganman».",
+            packets: [
+              { path: ["r1", "r2"], label: "LSA R1", tone: "violet" },
+              { path: ["r1", "r3"], label: "LSA R1", tone: "violet" },
+            ],
+            table: { title: "LSDB (har routerda)", rows: ["R1: R2 ↔, R3 ↔"] },
+          },
+          {
+            caption: "R2 va R3 ham o'z LSA'larini tarqatadi va olganlarini boshqalarga uzatadi.",
+            packets: [
+              { path: ["r2", "r3"], label: "LSA R2", tone: "violet" },
+              { path: ["r3", "r1"], label: "LSA R3", tone: "violet" },
+              { path: ["r2", "r1"], label: "LSA R2", tone: "violet" },
+            ],
+            table: { title: "LSDB (har routerda)", rows: ["R1: R2 ↔, R3 ↔", "R2: R1 ↔, R3 ↔", "R3: R1 ↔, R2 ↔"] },
+          },
+          {
+            caption: "Endi hammada bir xil xarita. Har router undan Dijkstra (SPF) algoritmi bilan eng arzon yo'llarni o'zi hisoblaydi.",
+            focus: ["r1", "r2", "r3"],
+            table: { title: "LSDB (har routerda)", rows: ["R1: R2 ↔, R3 ↔", "R2: R1 ↔, R3 ↔", "R3: R1 ↔, R2 ↔", "→ SPF hisoblandi ✓"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Qo'shnichilik",
       body: "Router'lar Hello paketlari bilan bir-birini topadi: Ethernet'da har 10 soniyada. 40 soniya (Dead interval) javob bo'lmasa, qo'shni o'lgan hisoblanadi. Qo'shni bo'lish uchun parametrlar mos kelishi kerak.",
       points: ["Bir xil zona (area).", "Bir xil subnet va maska.", "Bir xil Hello va Dead taymerlari.", "Bir xil autentifikatsiya (agar bo'lsa)."],
+      visual: {
+        kind: "sequence",
+        actors: ["R1", "R2"],
+        messages: [
+          {
+            from: 0,
+            to: 1,
+            label: "Hello: area 0, Hello 10 s, Dead 40 s",
+            note: "R1 Hello yuboradi (224.0.0.5). Ichida zona, taymerlar, maska — qo'shni bo'lish shartlari.",
+          },
+          {
+            from: 1,
+            to: 0,
+            label: "Hello: parametrlar mos · men R1 ni ko'ryapman",
+            note: "R2 parametrlarni solishtirdi: hammasi mos. Javobida R1 ning Router ID'sini qayd etadi.",
+          },
+          {
+            from: 0,
+            to: 1,
+            label: "Hello: men ham R2 ni ko'ryapman → 2-Way",
+            note: "Ikki tomon bir-birini Hello'da ko'rdi. Keyin bazalar almashinib, Full holatiga yetadi.",
+          },
+          {
+            from: 1,
+            to: 0,
+            label: "Har 10 s da Hello — «tirikman»",
+            note: "Hello'lar to'xtamaydi. 40 soniya javob bo'lmasa, qo'shni o'lgan hisoblanadi va yo'llar qayta hisoblanadi.",
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -87,6 +199,38 @@ export const ospf: Lesson = {
       title: "Xarajat (cost)",
       body: "OSPF yo'lni xarajat bo'yicha tanlaydi: xarajat = mos yozuv tezligi (standart 100 Mbit/s) ÷ interfeys tezligi. Yo'l xarajati — undagi barcha chiqish interfeyslari xarajatlari yig'indisi.",
       points: ["10 Mbit/s → 10", "100 Mbit/s → 1", "1 Gbit/s → ham 1 (minimal qiymat)! Shuning uchun zamonaviy tarmoqlarda mos yozuv tezligi oshiriladi."],
+      visual: {
+        kind: "flow",
+        title: "OSPF xarajati eng kichik yo'lni tanlaydi",
+        nodes: [
+          { id: "r1", label: "R1", device: "router", at: [0, 0.5] },
+          { id: "r2", label: "R2", device: "router", at: [1, 0] },
+          { id: "r3", label: "R3", device: "router", at: [1, 1] },
+          { id: "r4", label: "R4", device: "router", at: [2, 0.5] },
+        ],
+        links: [
+          { a: "r1", b: "r2", label: "100M · 1" },
+          { a: "r2", b: "r4", label: "100M · 1" },
+          { a: "r1", b: "r3", label: "10M · 10" },
+          { a: "r3", b: "r4", label: "100M · 1" },
+        ],
+        frames: [
+          {
+            caption: "R1 dan R4 ga ikki yo'l bor. Xarajat = 100 Mbit/s ÷ kanal tezligi.",
+            focus: ["r1"],
+            table: { title: "Yo'llar xarajati", rows: ["R2 orqali: 1 + 1 = 2", "R3 orqali: 10 + 1 = 11"] },
+          },
+          {
+            caption: "Eng kichigi — R2 orqali (2). Trafik shu yo'ldan ketadi.",
+            packets: [{ path: ["r1", "r2", "r4"], label: "cost 2", tone: "green" }],
+            table: { title: "Yo'llar xarajati", rows: ["R2 orqali: 1 + 1 = 2 ✓", "R3 orqali: 10 + 1 = 11"] },
+          },
+          {
+            caption: "Diqqat: 1 Gbit/s ham, 10 Gbit/s ham xarajati 1 — standart sozlamada OSPF ularni 100 Mbit/s'dan farqlamaydi.",
+            focus: ["r2", "r4"],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

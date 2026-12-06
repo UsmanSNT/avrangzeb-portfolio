@@ -21,6 +21,44 @@ export const qosBasics: Lesson = {
       type: "learn",
       title: "Muammo: tiqilish",
       body: "100 Mbit/s kanalga bir vaqtda katta fayl yuklanmoqda va video qo'ng'iroq ketmoqda. Router'ning chiqish navbati to'ladi: paketlar kutadi yoki tashlanadi. Fayl uchun bu sezilmaydi (TCP qayta yuboradi), ovoz esa uziladi va robotdek eshitiladi.",
+      visual: {
+        kind: "flow",
+        title: "Navbat to'lganda ovoz paketlari yo'qoladi",
+        nodes: [
+          { id: "file", label: "Fayl yuklash", device: "pc", at: [0, 0] },
+          { id: "call", label: "Video qo'ng'iroq", device: "laptop", at: [0, 1] },
+          { id: "r1", label: "Router", device: "router", at: [1, 0.5] },
+          { id: "wan", label: "100 Mbit/s kanal", device: "cloud", at: [2, 0.5] },
+        ],
+        links: [
+          { a: "file", b: "r1" },
+          { a: "call", b: "r1" },
+          { a: "r1", b: "wan" },
+        ],
+        frames: [
+          {
+            caption: "Katta fayl yuklanmoqda va bir vaqtda video qo'ng'iroq ketmoqda. Ikkalasi bitta chiqish kanalini bo'lishadi.",
+            packets: [
+              { path: ["file", "r1"], label: "Fayl" },
+              { path: ["call", "r1"], label: "Ovoz", tone: "violet" },
+            ],
+            table: { title: "Chiqish navbati", rows: ["■■■■■■■□  deyarli to'la"] },
+          },
+          {
+            caption: "Navbat to'ldi: yangi kelgan paketlar tashlanadi — ular orasida ovoz paketi ham.",
+            packets: [
+              { path: ["r1", "wan"], label: "Fayl" },
+              { path: ["call", "r1"], label: "Ovoz", tone: "violet", drop: true },
+            ],
+            table: { title: "Chiqish navbati", rows: ["■■■■■■■■  to'la — tashlanmoqda"] },
+          },
+          {
+            caption: "Fayl uchun bu sezilmaydi — TCP qayta yuboradi. Ovoz esa uziladi va robotdek eshitiladi. QoS aynan shuni hal qiladi.",
+            packets: [{ path: ["file", "r1", "wan"], label: "Fayl (qayta)", tone: "green" }],
+            table: { title: "Chiqish navbati", rows: ["■■■■■■■■  to'la — tashlanmoqda"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -33,13 +71,13 @@ export const qosBasics: Lesson = {
       title: "QoS vositalari",
       body: "QoS bir necha qismdan iborat, ular zanjir bo'lib ishlaydi.",
       visual: {
-        kind: "stack",
-        layers: [
-          { label: "Tasniflash (classification)", note: "Bu qanday trafik? (ovoz, video, veb...)" },
-          { label: "Belgilash (marking)", note: "Sarlavhaga DSCP yoki CoS yoziladi", accent: true },
-          { label: "Navbatlar (queuing)", note: "Ovoz — ustuvor navbat (LLQ), qolganlar — ulush bo'yicha", accent: true },
-          { label: "Policing / shaping", note: "Tezlikni cheklash" },
-          { label: "Tiqilishdan qochish (WRED)", note: "Navbat to'lmasdan oldin ba'zi TCP paketlarni erta tashlash" },
+        kind: "timeline",
+        stages: [
+          { label: "Tasniflash", duration: "classification", tone: "muted", note: "Bu qanday trafik? Ovoz, video, veb yoki fayl." },
+          { label: "Belgilash", duration: "marking", tone: "cyan", note: "Sarlavhaga DSCP yoki CoS yoziladi — keyingi qurilmalar faqat belgiga qaraydi." },
+          { label: "Navbatlar", duration: "queuing", tone: "violet", note: "Ovoz — ustuvor navbat (LLQ), qolganlar — kafolatlangan ulush bo'yicha." },
+          { label: "Policing / shaping", tone: "amber", note: "Tezlikni cheklash: ortiqchasini tashlash yoki navbatda kutdirish." },
+          { label: "Tiqilishdan qochish", duration: "WRED", tone: "green", note: "Navbat to'lmasdan oldin ba'zi TCP paketlarni erta tashlash — oqimlar o'zi sekinlashadi." },
         ],
       },
     },
@@ -77,6 +115,45 @@ export const qosBasics: Lesson = {
       type: "learn",
       title: "Navbatlar va LLQ",
       body: "CBWFQ har trafik sinfiga kanaldan kafolatlangan ulush beradi. LLQ unga bitta qat'iy ustuvor navbat qo'shadi: ovoz paketlari har doim birinchi chiqadi, lekin bu navbatga cheklov qo'yiladi — u boshqa trafikni butunlay «yeb qo'ymasligi» uchun.",
+      visual: {
+        kind: "flow",
+        title: "LLQ: ovoz paketlari navbatsiz birinchi chiqadi",
+        nodes: [
+          { id: "file", label: "Fayl", device: "pc", at: [0, 0] },
+          { id: "voice", label: "Ovoz", device: "ipphone", at: [0, 1] },
+          { id: "web", label: "Veb", device: "laptop", at: [0, 2] },
+          { id: "r1", label: "Router · LLQ", device: "router", at: [1, 1] },
+          { id: "wan", label: "WAN", device: "cloud", at: [2, 1] },
+        ],
+        links: [
+          { a: "file", b: "r1" },
+          { a: "voice", b: "r1" },
+          { a: "web", b: "r1" },
+          { a: "r1", b: "wan" },
+        ],
+        frames: [
+          {
+            caption: "Uch xil trafik bir vaqtda routerga keldi.",
+            packets: [
+              { path: ["file", "r1"], label: "Fayl" },
+              { path: ["voice", "r1"], label: "Ovoz", tone: "violet" },
+              { path: ["web", "r1"], label: "Veb", tone: "green" },
+            ],
+          },
+          {
+            caption: "Ovoz qat'iy ustuvor navbatda — har doim birinchi chiqadi. Keyin qolgan sinflar o'z kafolatlangan ulushi bo'yicha.",
+            packets: [
+              { path: ["r1", "wan"], label: "Ovoz", tone: "violet" },
+              { path: ["r1", "wan"], label: "Veb", tone: "green", then: true },
+              { path: ["r1", "wan"], label: "Fayl", then: true },
+            ],
+          },
+          {
+            caption: "Ustuvor navbatga cheklov (masalan, kanalning 30%) qo'yiladi — aks holda ovoz boshqa trafikni butunlay «yeb qo'yishi» mumkin.",
+            focus: ["r1"],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -86,6 +163,19 @@ export const qosBasics: Lesson = {
         "Policing — chegaradan oshgan paketlarni darhol tashlaydi yoki pastroq belgi bilan qayta belgilaydi. Kechikish qo'shmaydi. Provayderlar mijoz trafigini shunday cheklaydi.",
         "Shaping — ortiqcha paketlarni navbatda ushlab, keyinroq yuboradi. Tashlash kamroq, lekin kechikish qo'shiladi. Mijoz provayder tezligiga moslash uchun ishlatadi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Policing", tone: "red" },
+          { title: "Shaping", tone: "green" },
+        ],
+        rows: [
+          { label: "Ortiqcha trafik", values: ["Darhol tashlanadi yoki pastroq belgi oladi", "Navbatda ushlanib, keyinroq yuboriladi"] },
+          { label: "Kechikish", values: ["Qo'shmaydi", "Qo'shadi"] },
+          { label: "Tashlash", values: ["Ko'p", "Kam"] },
+          { label: "Kim ishlatadi", values: ["Provayder mijoz trafigini cheklash uchun", "Mijoz provayder tezligiga moslash uchun"] },
+        ],
+      },
     },
     {
       type: "quiz",

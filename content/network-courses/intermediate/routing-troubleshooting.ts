@@ -70,6 +70,36 @@ export const routingTroubleshooting: Lesson = {
       title: "Marshrutlash halqasi",
       body: "R1 «192.168.5.0 R2 da» deydi, R2 esa «192.168.5.0 R1 da» deydi. Paket ular orasida TTL tugaguncha aylanadi. traceroute'da bu juda aniq ko'rinadi.",
       terminal: ["1  10.0.0.2", "2  10.0.0.1", "3  10.0.0.2", "4  10.0.0.1", "...  (TTL tugaguncha)"],
+      visual: {
+        kind: "flow",
+        title: "Ikki router bir-biriga ishora qiladi: paket TTL tugaguncha aylanadi",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0], sub: "10.0.0.1" },
+          { id: "r2", label: "R2", device: "router", at: [2, 0], sub: "10.0.0.2" },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "r2" },
+        ],
+        frames: [
+          {
+            caption: "R1: «192.168.5.0 — R2 da» deydi va paketni R2 ga beradi.",
+            packets: [{ path: ["pc", "r1", "r2"], label: "TTL 63" }],
+            table: { title: "traceroute 192.168.5.10", rows: ["1  10.0.0.1"] },
+          },
+          {
+            caption: "R2: «192.168.5.0 — R1 da» deydi va paketni qaytaradi. Har o'tishda TTL 1 ga kamayadi.",
+            packets: [{ path: ["r2", "r1", "r2", "r1"], label: "TTL 61…", tone: "amber" }],
+            table: { title: "traceroute 192.168.5.10", rows: ["1  10.0.0.1", "2  10.0.0.2", "3  10.0.0.1", "4  10.0.0.2"] },
+          },
+          {
+            caption: "TTL 0 ga yetdi — paket tashlanadi. traceroute'da ikki manzil navbatma-navbat takrorlansa — bu halqa: ikkala routerning marshrutini tekshiring.",
+            packets: [{ path: ["r1", "r2"], label: "TTL 0", tone: "red", drop: true }],
+            table: { title: "traceroute 192.168.5.10", rows: ["1  10.0.0.1", "2  10.0.0.2", "3  10.0.0.1", "4  10.0.0.2", "…  (takrorlanaveradi)"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

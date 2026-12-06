@@ -22,17 +22,38 @@ export const staticRouting: Lesson = {
       title: "Router faqat qo'shnilarini biladi",
       body: "Router o'z interfeyslariga ulangan tarmoqlarni (connected) avtomatik biladi. Undan narigi tarmoqlarni bilmaydi va bunday paketni tashlab yuboradi. Unga yo'lni o'rgatish kerak: qo'lda (statik) yoki protokol bilan (dinamik).",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "R1 LAN2 ga yo'lni bilmaguncha paketni tashlaydi",
         nodes: [
-          { id: "lan1", label: "LAN1 · 192.168.1.0/24", icon: "host" },
-          { id: "r1", label: "R1 · 10.0.0.1", icon: "router" },
-          { id: "r2", label: "R2 · 10.0.0.2", icon: "router" },
-          { id: "lan2", label: "LAN2 · 192.168.2.0/24", icon: "host" },
+          { id: "pc1", label: "LAN1", device: "pc", at: [0, 0], sub: "192.168.1.0/24" },
+          { id: "r1", label: "R1", device: "router", at: [1, 0], sub: "10.0.0.1" },
+          { id: "r2", label: "R2", device: "router", at: [2, 0], sub: "10.0.0.2" },
+          { id: "pc2", label: "LAN2", device: "pc", at: [3, 0], sub: "192.168.2.0/24" },
         ],
         links: [
-          ["lan1", "r1"],
-          ["r1", "r2"],
-          ["r2", "lan2"],
+          { a: "pc1", b: "r1" },
+          { a: "r1", b: "r2", medium: "serial" },
+          { a: "r2", b: "pc2" },
+        ],
+        frames: [
+          {
+            caption: "R1 faqat o'ziga ulangan tarmoqlarni biladi (C — connected).",
+            focus: ["r1"],
+            table: { title: "R1 marshrut jadvali", rows: ["C 192.168.1.0/24  Gi0/0", "C 10.0.0.0/30     Se0/0/0"] },
+          },
+          {
+            caption: "LAN1 dan 192.168.2.10 ga ping: R1 jadvalida bunday tarmoq yo'q — paket tashlanadi.",
+            packets: [{ path: ["pc1", "r1"], label: "→ 192.168.2.10", drop: true }],
+            table: { title: "R1 marshrut jadvali", rows: ["C 192.168.1.0/24  Gi0/0", "C 10.0.0.0/30     Se0/0/0"] },
+          },
+          {
+            caption: "Statik marshrut qo'shildi: «192.168.2.0/24 ga — 10.0.0.2 orqali». Endi paket R2 ga, undan LAN2 ga yetadi.",
+            packets: [{ path: ["pc1", "r1", "r2", "pc2"], label: "→ 192.168.2.10", tone: "green" }],
+            table: {
+              title: "R1 marshrut jadvali",
+              rows: ["C 192.168.1.0/24  Gi0/0", "C 10.0.0.0/30     Se0/0/0", "S 192.168.2.0/24 [1/0] via 10.0.0.2"],
+            },
+          },
         ],
       },
     },
@@ -54,6 +75,37 @@ export const staticRouting: Lesson = {
       title: "Qaytish yo'li ham kerak",
       body: "Eng ko'p uchraydigan xato: marshrut faqat bir tomonda sozlanadi. Ping so'rovi LAN2 ga yetib boradi, lekin javob qaytolmaydi, chunki R2 192.168.1.0/24 ga yo'lni bilmaydi.",
       terminal: ["R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.0.1"],
+      visual: {
+        kind: "flow",
+        title: "So'rov yetib boradi, lekin javob qaytolmaydi",
+        nodes: [
+          { id: "pc1", label: "LAN1", device: "pc", at: [0, 0], sub: "192.168.1.10" },
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+          { id: "pc2", label: "LAN2", device: "pc", at: [3, 0], sub: "192.168.2.10" },
+        ],
+        links: [
+          { a: "pc1", b: "r1" },
+          { a: "r1", b: "r2", medium: "serial" },
+          { a: "r2", b: "pc2" },
+        ],
+        frames: [
+          {
+            caption: "Ping so'rovi R1 dagi statik marshrut tufayli LAN2 ga yetib bordi.",
+            packets: [{ path: ["pc1", "r1", "r2", "pc2"], label: "Echo request" }],
+          },
+          {
+            caption: "Javob 192.168.1.10 ga ketishi kerak, lekin R2 bu tarmoqni bilmaydi va javobni tashlaydi. Ping «Request timed out».",
+            packets: [{ path: ["pc2", "r2"], label: "Echo reply", tone: "green", drop: true }],
+            table: { title: "R2 marshrut jadvali", rows: ["C 192.168.2.0/24", "C 10.0.0.0/30", "192.168.1.0/24 — yo'q!"] },
+          },
+          {
+            caption: "R2 ga ham qaytish marshruti qo'shildi. Endi javob ham manziliga yetadi — ping ishlaydi.",
+            packets: [{ path: ["pc2", "r2", "r1", "pc1"], label: "Echo reply", tone: "green" }],
+            table: { title: "R2 marshrut jadvali", rows: ["C 192.168.2.0/24", "C 10.0.0.0/30", "S 192.168.1.0/24 via 10.0.0.1"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -67,6 +119,31 @@ export const staticRouting: Lesson = {
       title: "Default marshrut",
       body: "Internetdagi barcha tarmoqlarni yozib chiqib bo'lmaydi. Default marshrut «boshqa hamma narsa shu yoqqa» deydi. Ofis router'ida u odatda provayderga (ISP) qaraydi.",
       terminal: ["R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1"],
+      visual: {
+        kind: "flow",
+        title: "Jadvalda topilmagan har qanday manzil provayderga yuboriladi",
+        nodes: [
+          { id: "lan", label: "Ofis", device: "pc", at: [0, 0], sub: "192.168.1.0/24" },
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "isp", label: "ISP", device: "cloud", at: [2, 0], sub: "203.0.113.1" },
+        ],
+        links: [
+          { a: "lan", b: "r1" },
+          { a: "r1", b: "isp", medium: "fiber" },
+        ],
+        frames: [
+          {
+            caption: "Xodim 8.8.8.8 ga murojaat qildi. R1 jadvalida aniq yozuv yo'q — default marshrut ishlaydi.",
+            packets: [{ path: ["lan", "r1", "isp"], label: "→ 8.8.8.8", tone: "violet" }],
+            table: { title: "R1 marshrut jadvali", rows: ["C 192.168.1.0/24", "S* 0.0.0.0/0 via 203.0.113.1"] },
+          },
+          {
+            caption: "Boshqa sayt ham — xuddi o'sha yo'l bilan. Bitta yozuv butun internetni qamraydi.",
+            packets: [{ path: ["lan", "r1", "isp"], label: "→ 93.184.216.34", tone: "violet" }],
+            table: { title: "R1 marshrut jadvali", rows: ["C 192.168.1.0/24", "S* 0.0.0.0/0 via 203.0.113.1"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -86,6 +163,40 @@ export const staticRouting: Lesson = {
       title: "Zaxira (floating) statik marshrut",
       body: "Statik marshrutga ataylab katta AD bersangiz, u asosiy yo'l ishlaguncha «suzib» turadi va jadvalga kirmaydi. Asosiy yo'l yo'qolsa, zaxira avtomatik ishga tushadi.",
       terminal: ["R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1", "R1(config)# ip route 0.0.0.0 0.0.0.0 198.51.100.1 5", "                                              zaxira, AD = 5"],
+      visual: {
+        kind: "flow",
+        title: "Asosiy kanal uzilganda zaxira marshrut o'zi ishga tushadi",
+        nodes: [
+          { id: "lan", label: "Ofis", device: "pc", at: [0, 0.5] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0.5] },
+          { id: "isp1", label: "ISP 1 · optika", device: "cloud", at: [2, 0], sub: "203.0.113.1" },
+          { id: "isp2", label: "ISP 2 · zaxira", device: "cloud", at: [2, 1], sub: "198.51.100.1" },
+        ],
+        links: [
+          { a: "lan", b: "r1" },
+          { a: "r1", b: "isp1", medium: "fiber" },
+          { a: "r1", b: "isp2", medium: "serial" },
+        ],
+        frames: [
+          {
+            caption: "Asosiy marshrut (AD 1) ishlayapti. Zaxira (AD 5) «suzib» turadi — jadvalda ko'rinmaydi.",
+            packets: [{ path: ["lan", "r1", "isp1"], label: "Internet" }],
+            table: { title: "R1 marshrut jadvali", rows: ["S* 0.0.0.0/0 [1/0] via 203.0.113.1"] },
+          },
+          {
+            caption: "Optik kabel uzildi: asosiy marshrut jadvaldan o'chadi.",
+            blocked: [["r1", "isp1"]],
+            packets: [{ path: ["lan", "r1", "isp1"], label: "Internet", drop: true }],
+            table: { title: "R1 marshrut jadvali", rows: ["(asosiy yo'l yo'qoldi)"] },
+          },
+          {
+            caption: "Zaxira marshrut avtomatik jadvalga kiradi — ofis internet zaxira provayder orqali ishlashda davom etadi.",
+            blocked: [["r1", "isp1"]],
+            packets: [{ path: ["lan", "r1", "isp2"], label: "Internet", tone: "green" }],
+            table: { title: "R1 marshrut jadvali", rows: ["S* 0.0.0.0/0 [5/0] via 198.51.100.1"] },
+          },
+        ],
+      },
     },
     {
       type: "input",

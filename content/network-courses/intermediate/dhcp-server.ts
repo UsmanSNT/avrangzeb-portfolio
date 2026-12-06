@@ -31,6 +31,21 @@ export const dhcpServer: Lesson = {
         "Pool — nom va tarmoq (network).",
         "Parametrlar — default-router (gateway) va dns-server.",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "192.168.10.0/24",
+            caption: "Qo'lda berilgan manzillar (.1 — gateway, server, printer) istisno qilinadi; qolganini pool tarqatadi. .0 va .255 — tarmoq va broadcast.",
+            blocks: [
+              { id: "net", text: ".0", tone: "muted", size: 0.6 },
+              { id: "ex", text: ".1–.10 istisno", tone: "amber", size: 1.6 },
+              { id: "pool", text: ".11–.254 pool (DHCP beradi)", tone: "green", size: 4 },
+              { id: "bc", text: ".255", tone: "muted", size: 0.8 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -79,13 +94,36 @@ export const dhcpServer: Lesson = {
       title: "Muammo: server boshqa subnetda",
       body: "Katta tarmoqda DHCP server markazda, alohida subnetda turadi. Lekin kompyuterning Discover xabari broadcast, router esa broadcast'ni boshqa tarmoqqa o'tkazmaydi. Yechim — DHCP relay: router xabarni ushlab, serverga unicast qilib yuboradi.",
       visual: {
-        kind: "sequence",
-        actors: ["Kompyuter", "R1 (relay)", "DHCP server"],
-        messages: [
-          { from: 0, to: 1, label: "Discover (broadcast)" },
-          { from: 1, to: 2, label: "Discover (unicast, relay orqali)" },
-          { from: 2, to: 1, label: "Offer" },
-          { from: 1, to: 0, label: "Offer" },
+        kind: "flow",
+        title: "DHCP relay: router broadcast'ni serverga unicast qilib uzatadi",
+        nodes: [
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 0], sub: "VLAN 10" },
+          { id: "r1", label: "R1 (relay)", device: "router", at: [1, 0], sub: "helper 10.0.0.5" },
+          { id: "srv", label: "DHCP server", device: "server", at: [2, 0], sub: "10.0.0.5" },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Relay sozlanmagan: Discover broadcast R1 da to'xtaydi — router broadcast'ni boshqa tarmoqqa o'tkazmaydi. Kompyuter 169.254.x.x oladi.",
+            packets: [{ path: ["pc", "r1"], label: "Discover", tone: "amber", drop: true }],
+          },
+          {
+            caption: "ip helper-address 10.0.0.5 qo'shildi: R1 broadcast'ni ushlab, serverga unicast qilib yuboradi (qaysi subnetdan kelganini ham yozadi).",
+            packets: [
+              { path: ["pc", "r1"], label: "Discover", tone: "amber" },
+              { path: ["r1", "srv"], label: "Discover → 10.0.0.5", tone: "violet", then: true },
+            ],
+          },
+          {
+            caption: "Server shu subnet uchun pool'dan manzil tanlab, javobni R1 ga qaytaradi; R1 uni kompyuterga yetkazadi.",
+            packets: [
+              { path: ["srv", "r1"], label: "Offer", tone: "green" },
+              { path: ["r1", "pc"], label: "Offer", tone: "green", then: true },
+            ],
+          },
         ],
       },
     },

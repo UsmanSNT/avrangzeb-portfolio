@@ -21,6 +21,33 @@ export const acl: Lesson = {
       type: "learn",
       title: "ACL nima?",
       body: "ACL (Access Control List) — router interfeysiga qo'yiladigan permit/deny qoidalar ro'yxati. Har paket ro'yxat bilan solishtiriladi va o'tkaziladi yoki tashlab yuboriladi. ACL tarmoqdagi birinchi himoya chizig'i.",
+      visual: {
+        kind: "flow",
+        title: "Router interfeysidagi ACL ruxsat etilganini o'tkazadi, qolganini tashlaydi",
+        nodes: [
+          { id: "sales", label: "Savdo", device: "pc", at: [0, 0], sub: "192.168.10.5" },
+          { id: "guest", label: "Mehmon", device: "laptop", at: [0, 1], sub: "192.168.30.7" },
+          { id: "r1", label: "R1 · ACL", device: "router", at: [1, 0.5] },
+          { id: "srv", label: "Server", device: "server", at: [2, 0.5] },
+        ],
+        links: [
+          { a: "sales", b: "r1" },
+          { a: "guest", b: "r1" },
+          { a: "r1", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Savdo xodimining paketi ACL'ning 10-qatoriga mos keldi (permit) — serverga o'tadi.",
+            packets: [{ path: ["sales", "r1", "srv"], label: "permit", tone: "green" }],
+            table: { title: "ACL", rows: ["10 permit 192.168.10.0 0.0.0.255", "(yashirin) deny any"] },
+          },
+          {
+            caption: "Mehmon paketi hech bir permit'ga mos emas — oxiridagi yashirin «deny any» uni tashlaydi.",
+            packets: [{ path: ["guest", "r1"], label: "deny", tone: "red", drop: true }],
+            table: { title: "ACL", rows: ["10 permit 192.168.10.0 0.0.0.255", "(yashirin) deny any ← mos keldi"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -31,6 +58,15 @@ export const acl: Lesson = {
         "Birinchi mos kelgan qator bajariladi, qolganlariga qaralmaydi.",
         "Oxirida ko'rinmas «deny any» bor: hech biriga mos kelmagan paket tashlanadi.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "10 deny host 192.168.10.66", tone: "muted", note: "Paket manbasi 192.168.10.5 — bu qatorga mos emas. Keyingi qatorga o'tiladi." },
+          { label: "20 permit 192.168.10.0 0.0.0.255", tone: "green", note: "Mos keldi! Paket o'tkaziladi va tekshiruv shu yerda tugaydi." },
+          { label: "30 deny 192.168.20.0 0.0.0.255", tone: "muted", note: "Bu qatorga umuman qaralmaydi — birinchi mos kelgan qator allaqachon bajarildi." },
+          { label: "(yashirin) deny any", tone: "red", note: "Hech bir qatorga mos kelmagan paketlar shu ko'rinmas qatorda tashlanadi." },
+        ],
+      },
     },
     {
       type: "order",
@@ -65,6 +101,19 @@ export const acl: Lesson = {
         "Kengaytirilgan (100–199, 2000–2699): protokol, manba, manzil va port.",
         "Nomli ACL: raqam o'rniga ma'noli nom — o'qish va tahrirlash oson.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Standart", tone: "cyan" },
+          { title: "Kengaytirilgan", tone: "violet" },
+        ],
+        rows: [
+          { label: "Raqamlar", values: ["1–99, 1300–1999", "100–199, 2000–2699"] },
+          { label: "Nimani tekshiradi", values: ["Faqat manba IP", "Protokol, manba, manzil va port"] },
+          { label: "Qayerga qo'yiladi", values: ["Manzilga yaqin", "Manbaga yaqin"] },
+          { label: "Misol", values: ["permit 192.168.10.0 0.0.0.255", "deny tcp any host 10.0.0.5 eq 22"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -99,6 +148,31 @@ export const acl: Lesson = {
         "Kengaytirilgan — manbaga yaqin: keraksiz trafik tarmoq bo'ylab yurmaydi.",
         "Standart — manzilga yaqin: u faqat manbani biladi, erta qo'yilsa ortiqcha narsani bloklaydi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Kengaytirilgan ACL manbaga yaqin, standart ACL manzilga yaqin",
+        nodes: [
+          { id: "guest", label: "Mehmon", device: "laptop", at: [0, 0] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0] },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+          { id: "srv", label: "Server", device: "server", at: [3, 0] },
+        ],
+        links: [
+          { a: "guest", b: "r1" },
+          { a: "r1", b: "r2", medium: "serial" },
+          { a: "r2", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Kengaytirilgan ACL R1 ning kirishida: taqiqlangan trafik birinchi routerdayoq tashlanadi va WAN kanalni band qilmaydi.",
+            packets: [{ path: ["guest", "r1"], label: "→ server:22", tone: "red", drop: true }],
+          },
+          {
+            caption: "Standart ACL faqat manbani biladi. Uni R1 ga qo'ysangiz, mehmon hamma joyga kira olmay qoladi. Shuning uchun u server oldiga — R2 ning chiqishiga qo'yiladi.",
+            packets: [{ path: ["guest", "r1", "r2"], label: "→ server", tone: "amber", drop: true }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
