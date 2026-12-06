@@ -32,6 +32,41 @@ export const networkSecurity: Lesson = {
         "ARP spoofing — soxta ARP javoblari bilan gateway'ning MAC manzilini almashtirish.",
         "VLAN hopping — DTP yoki native VLAN orqali boshqa VLAN'ga o'tish.",
       ],
+      visual: {
+        kind: "flow",
+        title: "ARP spoofing: hujumchi o'zini gateway qilib ko'rsatadi",
+        nodes: [
+          { id: "victim", label: "Xodim", device: "pc", at: [0, 0], sub: "192.168.1.20" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "gw", label: "Gateway", device: "router", at: [2, 0], sub: "192.168.1.1" },
+          { id: "evil", label: "Hujumchi", device: "attacker", at: [1, 1], sub: "MAC ee:ee" },
+        ],
+        links: [
+          { a: "victim", b: "sw" },
+          { a: "sw", b: "gw" },
+          { a: "sw", b: "evil" },
+        ],
+        frames: [
+          {
+            caption: "Odatda xodim trafigi to'g'ridan-to'g'ri gateway'ga boradi.",
+            packets: [{ path: ["victim", "sw", "gw"], label: "Trafik" }],
+            table: { title: "Xodimning ARP keshi", rows: ["192.168.1.1 → aa:bb:cc:11:22:33 (gateway)"] },
+          },
+          {
+            caption: "Hujumchi so'ralmagan soxta ARP javoblari yuboradi: «192.168.1.1 — men, MAC ee:ee».",
+            packets: [{ path: ["evil", "sw", "victim"], label: "Soxta ARP", tone: "red" }],
+            table: { title: "Xodimning ARP keshi", rows: ["192.168.1.1 → ee:ee:ee:ee:ee:ee (hujumchi!)"] },
+          },
+          {
+            caption: "Endi xodim trafigi avval hujumchiga boradi: u parollarni o'qib, paketni gateway'ga uzatadi (man-in-the-middle). Xodim hech narsani sezmaydi.",
+            packets: [
+              { path: ["victim", "sw", "evil"], label: "Trafik", tone: "amber" },
+              { path: ["evil", "sw", "gw"], label: "Trafik", tone: "red", then: true },
+            ],
+            table: { title: "Xodimning ARP keshi", rows: ["192.168.1.1 → ee:ee:ee:ee:ee:ee (hujumchi!)"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -54,6 +89,37 @@ export const networkSecurity: Lesson = {
         "restrict — tashlaydi, logga yozadi va hisoblagichni oshiradi.",
         "shutdown — portni err-disabled holatiga o'tkazadi (standart).",
       ],
+      visual: {
+        kind: "flow",
+        title: "Port security: portga faqat ruxsat etilgan qurilma",
+        nodes: [
+          { id: "sw", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "pc", label: "Xodim kompyuteri", device: "pc", at: [0, 1], sub: "Fa0/3" },
+          { id: "rogue", label: "Begona noutbuk", device: "attacker", at: [2, 1], sub: "Fa0/7" },
+        ],
+        links: [
+          { a: "sw", b: "pc" },
+          { a: "sw", b: "rogue" },
+        ],
+        frames: [
+          {
+            caption: "Sticky rejimi: switch Fa0/3 ga birinchi ulangan kompyuter MAC'ini o'zi eslab qoladi.",
+            packets: [{ path: ["pc", "sw"], label: "Kadr", tone: "green" }],
+            table: { title: "port-security", rows: ["Fa0/3: 00:1a:2b:3c:4d:5e (sticky) ✓"] },
+          },
+          {
+            caption: "Kimdir Fa0/7 dagi kompyuterni uzib, o'z noutbukini uladi. MAC ruxsat etilganlar ro'yxatida yo'q.",
+            packets: [{ path: ["rogue", "sw"], label: "Kadr", tone: "red", drop: true }],
+            table: { title: "port-security", rows: ["Fa0/3: 00:1a:2b:3c:4d:5e (sticky) ✓", "Fa0/7: begona MAC → violation"] },
+          },
+          {
+            caption: "shutdown rejimida port err-disabled holatiga o'tadi — begona qurilma tarmoqqa kira olmaydi, administrator xabar oladi.",
+            blocked: [["sw", "rogue"]],
+            focus: ["sw"],
+            table: { title: "port-security", rows: ["Fa0/3: 00:1a:2b:3c:4d:5e (sticky) ✓", "Fa0/7: err-disabled (psecure-violation)"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -95,6 +161,39 @@ export const networkSecurity: Lesson = {
       type: "learn",
       title: "DHCP snooping",
       body: "Switch portlarni ikki turga bo'ladi: ishonchli (haqiqiy DHCP serverga yoki router'ga qaragan uplink) va ishonchsiz (foydalanuvchilar). Ishonchsiz portdan kelgan DHCP Offer/Ack tashlanadi. Shu bilan birga switch «qaysi MAC qaysi IP oldi» jadvalini tuzadi.",
+      visual: {
+        kind: "flow",
+        title: "DHCP snooping: ishonchsiz portdan kelgan Offer tashlanadi",
+        nodes: [
+          { id: "pc", label: "Xodim", device: "pc", at: [0, 1] },
+          { id: "sw", label: "SW1", device: "switch", at: [1, 1] },
+          { id: "dhcp", label: "Haqiqiy DHCP", device: "server", at: [2, 0], sub: "trusted" },
+          { id: "evil", label: "Soxta DHCP", device: "attacker", at: [2, 2], sub: "untrusted" },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "dhcp", label: "trust" },
+          { a: "sw", b: "evil" },
+        ],
+        frames: [
+          {
+            caption: "Xodim kompyuteri Discover yubordi — u hammaga, jumladan soxta serverga ham yetadi.",
+            packets: [
+              { path: ["pc", "sw", "dhcp"], label: "Discover", tone: "amber" },
+              { path: ["pc", "sw", "evil"], label: "Discover", tone: "amber" },
+            ],
+          },
+          {
+            caption: "Soxta server o'zini gateway qilib Offer yuboradi — lekin u ishonchsiz portda: switch uni tashlaydi.",
+            packets: [{ path: ["evil", "sw"], label: "Offer (gw = hujumchi)", tone: "red", drop: true }],
+          },
+          {
+            caption: "Ishonchli portdagi haqiqiy serverning Offer'i o'tadi. Switch «qaysi MAC qaysi IP oldi» jadvalini ham tuzadi — DAI keyin undan foydalanadi.",
+            packets: [{ path: ["dhcp", "sw", "pc"], label: "Offer", tone: "green" }],
+            table: { title: "DHCP snooping binding", rows: ["00:1a:2b:3c:4d:5e  192.168.1.20  VLAN 10  Fa0/3"] },
+          },
+        ],
+      },
     },
     {
       type: "cli",
@@ -137,6 +236,37 @@ export const networkSecurity: Lesson = {
         "Foydalanuvchi portlari: switchport mode access va switchport nonegotiate.",
         "Native VLAN — ishlatilmaydigan VLAN; VLAN 1 foydalanuvchilarga berilmaydi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "DAI soxta ARP javobini snooping jadvali bilan solishtirib tashlaydi",
+        nodes: [
+          { id: "victim", label: "Xodim", device: "pc", at: [0, 0], sub: "192.168.1.20" },
+          { id: "sw", label: "SW1 · DAI", device: "switch", at: [1, 0] },
+          { id: "gw", label: "Gateway", device: "router", at: [2, 0], sub: "192.168.1.1" },
+          { id: "evil", label: "Hujumchi", device: "attacker", at: [1, 1], sub: "192.168.1.66" },
+        ],
+        links: [
+          { a: "victim", b: "sw" },
+          { a: "sw", b: "gw", label: "trust" },
+          { a: "sw", b: "evil" },
+        ],
+        frames: [
+          {
+            caption: "Hujumchi yana soxta ARP yubordi: «192.168.1.1 — men».",
+            packets: [{ path: ["evil", "sw"], label: "Soxta ARP", tone: "red" }],
+            table: { title: "Snooping jadvali (Fa0/9)", rows: ["ee:ee:ee:ee:ee:ee → 192.168.1.66"] },
+          },
+          {
+            caption: "Switch tekshiradi: bu portdagi MAC jadvalda 192.168.1.66 bilan bog'langan, 192.168.1.1 bilan emas. ARP tashlanadi va logga yoziladi.",
+            packets: [{ path: ["evil", "sw"], label: "Soxta ARP", tone: "red", drop: true }],
+            table: { title: "Snooping jadvali (Fa0/9)", rows: ["ee:ee:ee:ee:ee:ee → 192.168.1.66", "%SW_DAI-4-INVALID_ARP: Fa0/9, tashlandi"] },
+          },
+          {
+            caption: "Xodimning trafigi gateway'ga to'g'ri ketishda davom etadi — hujum ishlamadi.",
+            packets: [{ path: ["victim", "sw", "gw"], label: "Trafik", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -188,6 +318,21 @@ export const networkSecurity: Lesson = {
         "RADIUS — UDP 1812/1813, faqat parolni shifrlaydi; tarmoqqa kirish (802.1X, Wi-Fi, VPN) uchun.",
         "TACACS+ — TCP 49, butun paketni shifrlaydi va AAA'ni alohida boshqaradi; tarmoq qurilmalarini boshqarish uchun.",
       ],
+      visual: {
+        kind: "sequence",
+        actors: ["Administrator", "Switch", "TACACS+ server"],
+        messages: [
+          { from: 0, to: 1, label: "SSH: login ali", note: "Administrator switch'ga SSH orqali kiryapti." },
+          {
+            from: 1,
+            to: 2,
+            label: "Authentication: ali kimligini tekshiring",
+            note: "Switch parolni o'zida emas, markaziy serverda tekshiradi. Xodim ketsa — bitta joyda o'chiriladi.",
+          },
+          { from: 2, to: 1, label: "Ruxsat · faqat show buyruqlari", note: "Authorization: ali kirishi mumkin, lekin faqat ko'rish huquqi bilan." },
+          { from: 1, to: 2, label: "Accounting: 09:42 ali — show run", note: "Accounting: kim, qachon, qaysi buyruqni bajargani markazda yozib boriladi." },
+        ],
+      },
     },
     {
       type: "quiz",

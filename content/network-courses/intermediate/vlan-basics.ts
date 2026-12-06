@@ -21,25 +21,75 @@ export const vlanBasics: Lesson = {
       type: "learn",
       title: "Muammo: hamma bitta tarmoqda",
       body: "Ofisda buxgalteriya, savdo bo'limi va mehmonlar bitta switch'ga ulangan. Ular bitta broadcast domain'da: har bir broadcast hammaga yetadi, mehmon esa buxgalteriya kompyuterini ko'ra oladi.",
+      visual: {
+        kind: "flow",
+        title: "VLAN'siz ofis: mehmon hamma narsani ko'radi",
+        nodes: [
+          { id: "sw", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "acc", label: "Buxgalteriya", device: "pc", at: [0, 1] },
+          { id: "sales", label: "Savdo", device: "pc", at: [1, 1] },
+          { id: "guest", label: "Mehmon", device: "laptop", at: [2, 1] },
+        ],
+        links: [
+          { a: "sw", b: "acc" },
+          { a: "sw", b: "sales" },
+          { a: "sw", b: "guest" },
+        ],
+        frames: [
+          {
+            caption: "Mehmon noutbuki broadcast yubordi — u buxgalteriya va savdoga ham yetadi. Qurilmalar qancha ko'p bo'lsa, bunday «shovqin» shuncha ko'p.",
+            packets: [
+              { path: ["guest", "sw", "acc"], label: "Broadcast", tone: "amber" },
+              { path: ["guest", "sw", "sales"], label: "Broadcast", tone: "amber" },
+            ],
+          },
+          {
+            caption: "Yomoni: mehmon buxgalteriya kompyuteriga to'g'ridan-to'g'ri murojaat qila oladi — ular bitta tarmoqda.",
+            packets: [{ path: ["guest", "sw", "acc"], label: "Fayllarga kirish", tone: "red" }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Yechim: VLAN",
       body: "VLAN bitta fizik switch'ni bir nechta mantiqiy tarmoqqa bo'ladi. Har VLAN — alohida broadcast domain. Turli VLAN'dagi qurilmalar router'siz bir-birini ko'rmaydi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Bitta switch, ikki VLAN: broadcast faqat o'z VLAN'ida qoladi",
         nodes: [
-          { id: "sw", label: "SW1", icon: "switch" },
-          { id: "a", label: "PC1 · VLAN 10", icon: "host" },
-          { id: "b", label: "PC2 · VLAN 10", icon: "host" },
-          { id: "c", label: "PC3 · VLAN 20", icon: "host" },
-          { id: "d", label: "PC4 · VLAN 20", icon: "host" },
+          { id: "sw", label: "SW1", device: "switch", at: [1.5, 0] },
+          { id: "a", label: "PC1", device: "pc", at: [0, 1], sub: "Fa0/1" },
+          { id: "b", label: "PC2", device: "pc", at: [1, 1], sub: "Fa0/2" },
+          { id: "c", label: "PC3", device: "pc", at: [2, 1], sub: "Fa0/3" },
+          { id: "d", label: "PC4", device: "pc", at: [3, 1], sub: "Fa0/4" },
         ],
         links: [
-          ["sw", "a"],
-          ["sw", "b"],
-          ["sw", "c"],
-          ["sw", "d"],
+          { a: "sw", b: "a" },
+          { a: "sw", b: "b" },
+          { a: "sw", b: "c" },
+          { a: "sw", b: "d" },
+        ],
+        zones: [
+          { label: "VLAN 10", tone: "cyan", from: [0, 1], to: [1, 1] },
+          { label: "VLAN 20", tone: "amber", from: [2, 1], to: [3, 1] },
+        ],
+        frames: [
+          {
+            caption: "Switch portlari VLAN'larga bo'lingan: Fa0/1–2 — VLAN 10, Fa0/3–4 — VLAN 20.",
+            focus: ["sw"],
+            table: { title: "show vlan brief", rows: ["10  VLAN0010  Fa0/1, Fa0/2", "20  VLAN0020  Fa0/3, Fa0/4"] },
+          },
+          {
+            caption: "PC1 broadcast yubordi: u faqat PC2 ga yetadi. PC3 va PC4 uni ko'rmaydi.",
+            packets: [{ path: ["a", "sw", "b"], label: "Broadcast", tone: "amber" }],
+            table: { title: "show vlan brief", rows: ["10  VLAN0010  Fa0/1, Fa0/2", "20  VLAN0020  Fa0/3, Fa0/4"] },
+          },
+          {
+            caption: "PC3 PC1 ga yozmoqchi — switch kadrni boshqa VLAN'ga o'tkazmaydi. Bunga router kerak (keyingi darslar).",
+            packets: [{ path: ["c", "sw"], label: "→ PC1", drop: true }],
+            table: { title: "show vlan brief", rows: ["10  VLAN0010  Fa0/1, Fa0/2", "20  VLAN0020  Fa0/3, Fa0/4"] },
+          },
         ],
       },
     },
@@ -144,6 +194,36 @@ export const vlanBasics: Lesson = {
         "SW1(config-if)# switchport access vlan 10",
         "SW1(config-if)# switchport voice vlan 150",
       ],
+      visual: {
+        kind: "flow",
+        title: "Kompyuter IP telefon orqali ulangan: ma'lumot va ovoz turli VLAN'larda",
+        nodes: [
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 0] },
+          { id: "tel", label: "IP telefon", device: "ipphone", at: [1, 0] },
+          { id: "sw", label: "SW1 · Fa0/6", device: "switch", at: [2, 0] },
+        ],
+        links: [
+          { a: "pc", b: "tel" },
+          { a: "tel", b: "sw" },
+        ],
+        frames: [
+          {
+            caption: "Kompyuter kadri telefon ichidagi kichik switch orqali tegsiz o'tadi va access VLAN 10 ga tushadi.",
+            packets: [{ path: ["pc", "tel", "sw"], label: "Ma'lumot · VLAN 10" }],
+          },
+          {
+            caption: "Telefon ovoz kadrini 802.1Q tegi bilan belgilaydi: voice VLAN 150. Switch uni alohida va ustuvor yo'l bilan uzatadi.",
+            packets: [{ path: ["tel", "sw"], label: "Ovoz · VLAN 150", tone: "violet" }],
+          },
+          {
+            caption: "Ikkalasi bir vaqtda, bitta kabel va bitta port orqali — lekin turli VLAN'larda.",
+            packets: [
+              { path: ["pc", "tel", "sw"], label: "VLAN 10" },
+              { path: ["tel", "sw"], label: "VLAN 150", tone: "violet" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

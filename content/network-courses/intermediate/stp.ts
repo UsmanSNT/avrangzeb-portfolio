@@ -22,16 +22,28 @@ export const stp: Lesson = {
       title: "Zaxira kabel — yaxshi niyat",
       body: "Bitta kabel uzilsa tarmoq to'xtamasligi uchun switch'lar ikki yo'l bilan ulanadi. Lekin bu halqa (loop) hosil qiladi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Uchta switch halqa bo'lib ulangan: zaxira yo'l bor",
         nodes: [
-          { id: "s1", label: "SW1", icon: "switch" },
-          { id: "s2", label: "SW2", icon: "switch" },
-          { id: "s3", label: "SW3", icon: "switch" },
+          { id: "s1", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "s2", label: "SW2", device: "switch", at: [0, 1] },
+          { id: "s3", label: "SW3", device: "switch", at: [2, 1] },
         ],
         links: [
-          ["s1", "s2"],
-          ["s1", "s3"],
-          ["s2", "s3"],
+          { a: "s1", b: "s2" },
+          { a: "s1", b: "s3" },
+          { a: "s2", b: "s3" },
+        ],
+        frames: [
+          {
+            caption: "Odatda SW2 dan SW1 ga trafik to'g'ridan-to'g'ri boradi.",
+            packets: [{ path: ["s2", "s1"], label: "Trafik" }],
+          },
+          {
+            caption: "SW1–SW2 kabeli uzildi — trafik SW3 orqali aylanib o'tadi. Zaxira yo'l shuning uchun kerak. Lekin uchburchak — bu halqa.",
+            blocked: [["s1", "s2"]],
+            packets: [{ path: ["s2", "s3", "s1"], label: "Trafik", tone: "green" }],
+          },
         ],
       },
     },
@@ -44,6 +56,54 @@ export const stp: Lesson = {
         "MAC jadval beqarorligi — bitta MAC turli portlarda ko'rinaveradi.",
         "Takroriy kadrlar — qurilma bir kadrni bir necha marta oladi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "STP'siz halqa: broadcast to'xtamasdan aylanadi va ko'payadi",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0] },
+          { id: "s1", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "s2", label: "SW2", device: "switch", at: [0.5, 1] },
+          { id: "s3", label: "SW3", device: "switch", at: [1.5, 1] },
+        ],
+        links: [
+          { a: "pc", b: "s1" },
+          { a: "s1", b: "s2" },
+          { a: "s1", b: "s3" },
+          { a: "s2", b: "s3" },
+        ],
+        frames: [
+          {
+            caption: "PC bitta broadcast yubordi (masalan, ARP).",
+            packets: [{ path: ["pc", "s1"], label: "1 nusxa", tone: "amber" }],
+            table: { title: "Halqadagi nusxalar", rows: ["1"] },
+          },
+          {
+            caption: "SW1 uni SW2 va SW3 ga tarqatadi.",
+            packets: [
+              { path: ["s1", "s2"], label: "nusxa", tone: "amber" },
+              { path: ["s1", "s3"], label: "nusxa", tone: "amber" },
+            ],
+            table: { title: "Halqadagi nusxalar", rows: ["1 → 2"] },
+          },
+          {
+            caption: "SW2 nusxani SW3 ga, SW3 esa SW2 ga yuboradi — keyin ular yana SW1 ga qaytadi. Ethernet kadrida TTL yo'q, hech kim ularni to'xtatmaydi.",
+            packets: [
+              { path: ["s2", "s3", "s1"], label: "nusxa", tone: "red" },
+              { path: ["s3", "s2", "s1"], label: "nusxa", tone: "red" },
+            ],
+            table: { title: "Halqadagi nusxalar", rows: ["1 → 2 → 4"] },
+          },
+          {
+            caption: "Har aylanishda nusxalar ko'payadi: bir necha soniyada kanal 100% band, switch'lar qotadi — broadcast bo'roni.",
+            packets: [
+              { path: ["s1", "s2", "s3", "s1"], label: "nusxa", tone: "red" },
+              { path: ["s1", "s3", "s2", "s1"], label: "nusxa", tone: "red" },
+              { path: ["s1", "pc"], label: "nusxa", tone: "red" },
+            ],
+            table: { title: "Halqadagi nusxalar", rows: ["1 → 2 → 4 → 8 → 16 → … kanal 100%"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -61,6 +121,45 @@ export const stp: Lesson = {
       type: "learn",
       title: "STP g'oyasi",
       body: "Spanning Tree Protocol tarmoqni daraxtga aylantiradi: ortiqcha portlarni mantiqan bloklaydi. Faol yo'l uzilsa, bloklangan port avtomatik ochiladi. Switch'lar bir-biriga BPDU xabarlarini yuborib kelishadi.",
+      visual: {
+        kind: "flow",
+        title: "STP bitta portni bloklab, halqani daraxtga aylantiradi",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0] },
+          { id: "s1", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "s2", label: "SW2", device: "switch", at: [0.5, 1] },
+          { id: "s3", label: "SW3", device: "switch", at: [1.5, 1] },
+        ],
+        links: [
+          { a: "pc", b: "s1" },
+          { a: "s1", b: "s2" },
+          { a: "s1", b: "s3" },
+          { a: "s2", b: "s3" },
+        ],
+        frames: [
+          {
+            caption: "Switch'lar BPDU almashib kelishadi va SW2–SW3 kabelidagi bir portni mantiqan bloklashadi.",
+            blocked: [["s2", "s3"]],
+            packets: [
+              { path: ["s1", "s2"], label: "BPDU", tone: "violet" },
+              { path: ["s1", "s3"], label: "BPDU", tone: "violet" },
+            ],
+          },
+          {
+            caption: "Endi broadcast har switch'ga bir martadan yetadi va to'xtaydi — halqa yo'q.",
+            blocked: [["s2", "s3"]],
+            packets: [
+              { path: ["pc", "s1", "s2"], label: "Broadcast", tone: "amber" },
+              { path: ["pc", "s1", "s3"], label: "Broadcast", tone: "amber" },
+            ],
+          },
+          {
+            caption: "SW1–SW2 kabeli uzildi. STP buni sezadi va bloklangan portni ochadi: trafik SW3 orqali boradi.",
+            blocked: [["s1", "s2"]],
+            packets: [{ path: ["pc", "s1", "s3", "s2"], label: "Trafik", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -72,6 +171,45 @@ export const stp: Lesson = {
         "Priority teng bo'lsa — eng kichik MAC yutadi.",
         "Priority faqat 4096 ga karrali qiymatlarda o'zgartiriladi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Eng kichik Bridge ID root bridge bo'ladi",
+        nodes: [
+          { id: "s1", label: "SW1", device: "switch", at: [1, 0], sub: "MAC …1a" },
+          { id: "s2", label: "SW2", device: "switch", at: [0, 1], sub: "MAC …0b" },
+          { id: "s3", label: "SW3", device: "switch", at: [2, 1], sub: "MAC …2c" },
+        ],
+        links: [
+          { a: "s1", b: "s2" },
+          { a: "s1", b: "s3" },
+          { a: "s2", b: "s3" },
+        ],
+        frames: [
+          {
+            caption: "Yoqilganda har switch o'zini root deb hisoblaydi va BPDU'larda Bridge ID'sini e'lon qiladi.",
+            packets: [
+              { path: ["s1", "s2"], label: "BPDU", tone: "violet" },
+              { path: ["s2", "s3"], label: "BPDU", tone: "violet" },
+              { path: ["s3", "s1"], label: "BPDU", tone: "violet" },
+            ],
+            table: { title: "Bridge ID = priority + MAC", rows: ["SW1: 32768 · 00:00:00:00:00:1a", "SW2: 32768 · 00:00:00:00:00:0b", "SW3: 32768 · 00:00:00:00:00:2c"] },
+          },
+          {
+            caption: "Priority hammada teng. Eng kichik MAC — SW2: u root bo'ladi. Tasodifiy, eng eski switch root bo'lib qolishi mumkin!",
+            focus: ["s2"],
+            table: { title: "Bridge ID = priority + MAC", rows: ["SW1: 32768 · 00:00:00:00:00:1a", "SW2: 32768 · 00:00:00:00:00:0b ← root", "SW3: 32768 · 00:00:00:00:00:2c"] },
+          },
+          {
+            caption: "Administrator SW1 priority'sini 4096 ga tushirdi. Endi root — SW1. Root'ni doim o'zingiz tanlang: yadro switch'ini.",
+            focus: ["s1"],
+            packets: [
+              { path: ["s1", "s2"], label: "BPDU", tone: "green" },
+              { path: ["s1", "s3"], label: "BPDU", tone: "green" },
+            ],
+            table: { title: "Bridge ID = priority + MAC", rows: ["SW1: 4096 · 00:00:00:00:00:1a ← root", "SW2: 32768 · 00:00:00:00:00:0b", "SW3: 32768 · 00:00:00:00:00:2c"] },
+          },
+        ],
+      },
     },
     {
       type: "input",
@@ -104,6 +242,38 @@ export const stp: Lesson = {
       title: "Root port'ni hisoblash",
       body: "Root bo'lmagan switch root'gacha bo'lgan barcha yo'llar narxini yig'adi va eng arzonini root port qiladi. Misol: SW3 root'ga bevosita 100 Mbit/s kanal bilan (19) ulangan, shuningdek SW2 orqali ikkita 1 Gbit/s kanal bilan (4 + 4).",
       terminal: ["Bevosita:      19", "SW2 orqali:    4 + 4 = 8   ← arzonroq", "Root port — SW2 tomonga qaragan port"],
+      visual: {
+        kind: "flow",
+        title: "SW3 root'gacha ikki yo'lning narxini solishtiradi",
+        nodes: [
+          { id: "s1", label: "SW1 (root)", device: "switch", at: [1, 0] },
+          { id: "s2", label: "SW2", device: "switch", at: [0, 1] },
+          { id: "s3", label: "SW3", device: "switch", at: [2, 1] },
+        ],
+        links: [
+          { a: "s1", b: "s2", label: "1G · 4" },
+          { a: "s2", b: "s3", label: "1G · 4" },
+          { a: "s1", b: "s3", label: "100M · 19" },
+        ],
+        frames: [
+          {
+            caption: "1-yo'l: SW3 → SW1 to'g'ridan-to'g'ri, 100 Mbit/s kanal: narx 19.",
+            packets: [{ path: ["s3", "s1"], label: "19", tone: "amber" }],
+            table: { title: "SW3 dan root'gacha", rows: ["To'g'ridan-to'g'ri: 19"] },
+          },
+          {
+            caption: "2-yo'l: SW3 → SW2 → SW1, ikkita 1 Gbit/s kanal: 4 + 4 = 8.",
+            packets: [{ path: ["s3", "s2", "s1"], label: "4 + 4", tone: "green" }],
+            table: { title: "SW3 dan root'gacha", rows: ["To'g'ridan-to'g'ri: 19", "SW2 orqali: 8 ← arzonroq"] },
+          },
+          {
+            caption: "8 < 19: SW3 ning root porti — SW2 tomonga qaragan port. To'g'ridan-to'g'ri kanaldagi port esa bloklanadi (alternate).",
+            blocked: [["s1", "s3"]],
+            focus: ["s3"],
+            table: { title: "SW3 dan root'gacha", rows: ["To'g'ridan-to'g'ri: 19 → alternate (bloklangan)", "SW2 orqali: 8 → root port"] },
+          },
+        ],
+      },
     },
     {
       type: "input",
@@ -118,12 +288,12 @@ export const stp: Lesson = {
       title: "Port holatlari",
       body: "Klassik STP (802.1D) da port forwarding'gacha bir necha bosqichdan o'tadi — bu 30–50 soniyagacha cho'ziladi. Rapid PVST+ (802.1w) buni bir necha soniyagacha qisqartiradi.",
       visual: {
-        kind: "stack",
-        layers: [
-          { label: "Blocking", note: "Faqat BPDU tinglaydi" },
-          { label: "Listening", note: "Rolni aniqlaydi" },
-          { label: "Learning", note: "MAC'larni o'rganadi, uzatmaydi", accent: true },
-          { label: "Forwarding", note: "Kadrlarni uzatadi", accent: true },
+        kind: "timeline",
+        stages: [
+          { label: "Blocking", duration: "20 s (max age)", tone: "red", note: "Faqat BPDU tinglaydi, kadr uzatmaydi va MAC o'rganmaydi." },
+          { label: "Listening", duration: "15 s", tone: "amber", note: "Port o'z rolini aniqlaydi: root, designated yoki bloklangan bo'lib qoladimi." },
+          { label: "Learning", duration: "15 s", tone: "cyan", note: "MAC manzillarni o'rganadi, lekin hali kadr uzatmaydi." },
+          { label: "Forwarding", duration: "jami 30–50 s", tone: "green", note: "Kadrlarni uzatadi. Rapid PVST+ shu yo'lni bir necha soniyagacha qisqartiradi." },
         ],
       },
     },
@@ -147,6 +317,35 @@ export const stp: Lesson = {
       title: "PortFast va BPDU Guard",
       body: "Kompyuter ulangan port halqa hosil qilmaydi, uni kutishga majburlash shart emas. PortFast portni darhol forwarding'ga o'tkazadi. BPDU Guard esa shu portga switch ulansa (BPDU kelsa), portni o'chirib qo'yadi.",
       points: ["PortFast — faqat access portlarga (kompyuter, printer).", "Switch'lararo portlarga hech qachon PortFast qo'ymang."],
+      visual: {
+        kind: "flow",
+        title: "PortFast kompyuterni tez ulaydi, BPDU Guard begona switch'ni o'chiradi",
+        nodes: [
+          { id: "sw", label: "SW1", device: "switch", at: [1, 0] },
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 1], sub: "Fa0/5" },
+          { id: "rogue", label: "Begona switch", device: "hub", at: [2, 1], sub: "Fa0/24" },
+        ],
+        links: [
+          { a: "sw", b: "pc" },
+          { a: "sw", b: "rogue" },
+        ],
+        frames: [
+          {
+            caption: "PortFast: kompyuter ulanishi bilan port darhol forwarding — 30 soniya kutish yo'q, DHCP ham vaqtida ishlaydi.",
+            packets: [{ path: ["pc", "sw"], label: "DHCP", tone: "green" }],
+          },
+          {
+            caption: "Kimdir xuddi shunday portga uyidan switch olib kelib uladi. U BPDU yuboradi…",
+            packets: [{ path: ["rogue", "sw"], label: "BPDU", tone: "red" }],
+          },
+          {
+            caption: "…BPDU Guard portni darhol o'chiradi (err-disabled). Halqa xavfi bartaraf etildi.",
+            blocked: [["sw", "rogue"]],
+            focus: ["sw"],
+            table: { title: "show interfaces status", rows: ["Fa0/5   connected     1  a-full  a-1000", "Fa0/24  err-disabled  1  auto    auto"] },
+          },
+        ],
+      },
     },
     {
       type: "cli",

@@ -22,17 +22,32 @@ export const netBasics: Lesson = {
       title: "Tarmoq nima?",
       body: "Tarmoq — ma'lumot almashish uchun o'zaro ulangan qurilmalar to'plami. Uyingizdagi Wi-Fi router telefon va noutbukni ulab turgan bo'lsa, siz allaqachon tarmoqdan foydalanyapsiz.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Uy tarmog'i: telefon, noutbuk, Wi-Fi router va internet",
         nodes: [
-          { id: "phone", label: "Telefon", icon: "host" },
-          { id: "laptop", label: "Noutbuk", icon: "host" },
-          { id: "router", label: "Wi-Fi router", icon: "router" },
-          { id: "net", label: "Internet", icon: "cloud" },
+          { id: "net", label: "Internet", device: "cloud", at: [1, 0] },
+          { id: "router", label: "Wi-Fi router", device: "homerouter", at: [1, 1] },
+          { id: "phone", label: "Telefon", device: "phone", at: [0, 2] },
+          { id: "laptop", label: "Noutbuk", device: "laptop", at: [2, 2] },
         ],
         links: [
-          ["phone", "router"],
-          ["laptop", "router"],
-          ["router", "net"],
+          { a: "net", b: "router" },
+          { a: "router", b: "phone", medium: "wireless" },
+          { a: "router", b: "laptop", medium: "wireless" },
+        ],
+        frames: [
+          {
+            caption: "Telefondan noutbukka rasm yuboryapsiz: u havo orqali routerga, router esa noutbukka yetkazadi.",
+            packets: [{ path: ["phone", "router", "laptop"], label: "Rasm" }],
+          },
+          {
+            caption: "Noutbuk saytni ochmoqchi: so'rov router orqali internetga chiqadi.",
+            packets: [{ path: ["laptop", "router", "net"], label: "So'rov" }],
+          },
+          {
+            caption: "Sayt javobi xuddi shu yo'l bilan qaytadi. Bularning hammasi — tarmoq.",
+            packets: [{ path: ["net", "router", "laptop"], label: "Javob", tone: "green" }],
+          },
         ],
       },
     },
@@ -52,25 +67,67 @@ export const netBasics: Lesson = {
         "Switch — bitta tarmoq ichidagi hostlarni bir-biriga ulaydi.",
         "Router — turli tarmoqlarni ulaydi, internetga chiqish eshigi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Host", device: "pc" },
+          { title: "Switch", device: "switch" },
+          { title: "Router", device: "router" },
+        ],
+        rows: [
+          {
+            label: "Nima qiladi",
+            values: [
+              "Ma'lumotni yaratadi va qabul qiladi",
+              "Bitta tarmoq ichidagi hostlarni ulaydi",
+              "Turli tarmoqlarni ulaydi, internetga chiqaradi",
+            ],
+          },
+          {
+            label: "Misollar",
+            values: ["Kompyuter, telefon, server, printer", "Ofis switch'i, uy routeridagi LAN portlar", "Ofis routeri, uy Wi-Fi routeri"],
+          },
+          {
+            label: "Qayerda turadi",
+            values: ["Ish stolida, qo'lingizda, serverxonada", "Shkafda yoki qavat burchagida", "Tarmoq chegarasida: ichki tarmoq va provayder orasida"],
+          },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Ular qanday ulanadi?",
       body: "Hostlar switchga, switch routerga, router esa internetga ulanadi. Har paket shu zanjir bo'ylab yuradi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Ikki host, switch, router va internet",
         nodes: [
-          { id: "pc1", label: "Host", icon: "host" },
-          { id: "pc2", label: "Host", icon: "host" },
-          { id: "sw", label: "Switch", icon: "switch" },
-          { id: "r", label: "Router", icon: "router" },
-          { id: "net", label: "Internet", icon: "cloud" },
+          { id: "pc1", label: "Host 1", device: "pc", at: [0, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "r", label: "Router", device: "router", at: [2, 0] },
+          { id: "net", label: "Internet", device: "cloud", at: [3, 0] },
+          { id: "pc2", label: "Host 2", device: "pc", at: [1, 1] },
         ],
         links: [
-          ["pc1", "sw"],
-          ["pc2", "sw"],
-          ["sw", "r"],
-          ["r", "net"],
+          { a: "pc1", b: "sw" },
+          { a: "pc2", b: "sw" },
+          { a: "sw", b: "r" },
+          { a: "r", b: "net" },
+        ],
+        frames: [
+          {
+            caption: "Host 1 Host 2 ga fayl yuboryapti. Ikkalasi bitta tarmoqda, shuning uchun paket faqat switch orqali o'tadi — routerga ehtiyoj yo'q.",
+            packets: [{ path: ["pc1", "sw", "pc2"], label: "Fayl" }],
+          },
+          {
+            caption: "Endi Host 1 saytni ochmoqchi. Sayt boshqa tarmoqda: paket switch'dan routerga, router esa internetga o'tadi.",
+            focus: ["r"],
+            packets: [{ path: ["pc1", "sw", "r", "net"], label: "So'rov" }],
+          },
+          {
+            caption: "Javob teskari zanjir bo'ylab qaytadi: internet → router → switch → Host 1.",
+            packets: [{ path: ["net", "r", "sw", "pc1"], label: "Javob", tone: "green" }],
+          },
         ],
       },
     },
@@ -86,6 +143,56 @@ export const netBasics: Lesson = {
       title: "Ma'lumot — paketlar bo'lib yuboriladi",
       body: "Rasm yoki xabar tarmoqda bir butun holda emas, paket deb ataluvchi kichik bo'laklarga bo'linib yuboriladi. Har paketda manzil bor. Qabul qiluvchi bo'laklarni qayta yig'adi.",
       points: ["Katta fayl yuzlab paketga bo'linadi.", "Paketlar turli yo'llardan borishi mumkin.", "Yo'qolgan paket qayta yuboriladi."],
+      visual: {
+        kind: "flow",
+        title: "Rasm uchta paketga bo'linib, turli yo'llar bilan yetib boradi",
+        nodes: [
+          { id: "pc", label: "Siz", device: "laptop", at: [0, 0.5] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0.5] },
+          { id: "r2", label: "R2", device: "router", at: [2, 0] },
+          { id: "r3", label: "R3", device: "router", at: [2, 1] },
+          { id: "r4", label: "R4", device: "router", at: [3, 0.5] },
+          { id: "srv", label: "Do'stingiz", device: "pc", at: [4, 0.5] },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "r2" },
+          { a: "r1", b: "r3" },
+          { a: "r2", b: "r4" },
+          { a: "r3", b: "r4" },
+          { a: "r4", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Rasm uchta paketga bo'lindi. Har paketda qabul qiluvchining manzili va tartib raqami bor.",
+            packets: [{ path: ["pc", "r1"], label: "1" }],
+            table: { title: "Do'stingiz qabul qildi", rows: ["hali hech narsa"] },
+          },
+          {
+            caption: "Paketlar turli yo'llardan ketishi mumkin: 1-paket R2 orqali, 2-paket R3 orqali.",
+            packets: [
+              { path: ["pc", "r1", "r2", "r4", "srv"], label: "1" },
+              { path: ["pc", "r1", "r3", "r4", "srv"], label: "2", tone: "violet" },
+            ],
+            table: { title: "Do'stingiz qabul qildi", rows: ["1-paket ✓", "2-paket ✓"] },
+          },
+          {
+            caption: "3-paket yo'lda yo'qoldi (masalan, tirband router uni tashladi).",
+            packets: [{ path: ["pc", "r1", "r3"], label: "3", tone: "amber", drop: true }],
+            table: { title: "Do'stingiz qabul qildi", rows: ["1-paket ✓", "2-paket ✓", "3-paket — kelmadi"] },
+          },
+          {
+            caption: "Qabul qiluvchi 3-paket yetishmayotganini sezadi va u qayta yuboriladi.",
+            packets: [{ path: ["pc", "r1", "r2", "r4", "srv"], label: "3", tone: "green" }],
+            table: { title: "Do'stingiz qabul qildi", rows: ["1-paket ✓", "2-paket ✓", "3-paket ✓ (qayta)"] },
+          },
+          {
+            caption: "Bo'laklar tartib raqami bo'yicha qayta yig'iladi — rasm ochiladi.",
+            focus: ["srv"],
+            table: { title: "Do'stingiz qabul qildi", rows: ["1 + 2 + 3 → rasm tayyor"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -109,6 +216,49 @@ export const netBasics: Lesson = {
         "To'liq yoki qisman mesh — qurilmalar bir-biriga bir necha yo'l bilan ulangan; ishonchlilik uchun (yadro tarmoqlari).",
         "Klient-server — xizmatni server beradi; peer-to-peer — qurilmalar teng huquqli.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Ikki shahardagi LAN'lar WAN orqali bog'langan",
+        nodes: [
+          { id: "r1", label: "Router", device: "router", at: [0.5, 0] },
+          { id: "sw1", label: "Switch", device: "switch", at: [0.5, 1] },
+          { id: "pc1", label: "Kompyuter", device: "pc", at: [0, 2] },
+          { id: "lap", label: "Noutbuk", device: "laptop", at: [1, 2] },
+          { id: "r2", label: "Router", device: "router", at: [2.5, 0] },
+          { id: "sw2", label: "Switch", device: "switch", at: [2.5, 1] },
+          { id: "pc3", label: "Kompyuter", device: "pc", at: [2, 2] },
+          { id: "srv", label: "Server", device: "server", at: [3, 2] },
+        ],
+        links: [
+          { a: "r1", b: "r2", medium: "serial", label: "WAN" },
+          { a: "r1", b: "sw1" },
+          { a: "sw1", b: "pc1" },
+          { a: "sw1", b: "lap" },
+          { a: "r2", b: "sw2" },
+          { a: "sw2", b: "pc3" },
+          { a: "sw2", b: "srv" },
+        ],
+        zones: [
+          { label: "Toshkent · LAN", tone: "cyan", from: [0, 0], to: [1, 2] },
+          { label: "Samarqand · LAN", tone: "green", from: [2, 0], to: [3, 2] },
+        ],
+        frames: [
+          {
+            caption: "LAN — bitta bino yoki ofis. Tuzilishi yulduz (star): hamma qurilma markaziy switch'ga ulangan.",
+            focus: ["sw1"],
+            packets: [{ path: ["pc1", "sw1", "lap"], label: "LAN" }],
+          },
+          {
+            caption: "WAN — shaharlar orasidagi tarmoq. Toshkentdagi kompyuter Samarqanddagi serverga murojaat qilyapti.",
+            focus: ["r1", "r2"],
+            packets: [{ path: ["pc1", "sw1", "r1", "r2", "sw2", "srv"], label: "So'rov", tone: "violet" }],
+          },
+          {
+            caption: "Klient-server: xizmatni server beradi, kompyuter esa uni so'raydi. Javob WAN orqali qaytyapti.",
+            packets: [{ path: ["srv", "sw2", "r2", "r1", "sw1", "pc1"], label: "Javob", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

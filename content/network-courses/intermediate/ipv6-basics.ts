@@ -41,6 +41,51 @@ export const ipv6Basics: Lesson = {
         "2001:db8:0:0:0:ff00:42:8329      (1-qoida)",
         "2001:db8::ff00:42:8329           (2-qoida)",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "To'liq yozuv",
+            caption: "8 guruh, har birida 4 ta o'n oltilik raqam.",
+            blocks: [
+              { id: "g1", text: "2001", tone: "cyan" },
+              { id: "g2", text: "0db8", tone: "cyan" },
+              { id: "g3", text: "0000", tone: "muted" },
+              { id: "g4", text: "0000", tone: "muted" },
+              { id: "g5", text: "0000", tone: "muted" },
+              { id: "g6", text: "ff00", tone: "cyan" },
+              { id: "g7", text: "0042", tone: "cyan" },
+              { id: "g8", text: "8329", tone: "cyan" },
+            ],
+          },
+          {
+            label: "1-qoida: bosh nollar",
+            caption: "Har guruhdagi bosh nollar tashlandi: 0db8 → db8, 0042 → 42, 0000 → 0.",
+            blocks: [
+              { id: "g1", text: "2001", tone: "cyan" },
+              { id: "g2", text: "db8", tone: "green" },
+              { id: "g3", text: "0", tone: "muted" },
+              { id: "g4", text: "0", tone: "muted" },
+              { id: "g5", text: "0", tone: "muted" },
+              { id: "g6", text: "ff00", tone: "cyan" },
+              { id: "g7", text: "42", tone: "green" },
+              { id: "g8", text: "8329", tone: "cyan" },
+            ],
+          },
+          {
+            label: "2-qoida: ::",
+            caption: "Ketma-ket nol guruhlar bir marta :: bilan almashtirildi: 2001:db8::ff00:42:8329.",
+            blocks: [
+              { id: "g1", text: "2001", tone: "cyan" },
+              { id: "g2", text: "db8", tone: "green" },
+              { id: "zz", text: "::", tone: "amber" },
+              { id: "g6", text: "ff00", tone: "cyan" },
+              { id: "g7", text: "42", tone: "green" },
+              { id: "g8", text: "8329", tone: "cyan" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "input",
@@ -80,6 +125,19 @@ export const ipv6Basics: Lesson = {
         "Loopback — ::1 (IPv4 dagi 127.0.0.1).",
         "Multicast (FF00::/8) — guruhga yuborish.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Global unicast", tone: "green" },
+          { title: "Link-local", tone: "cyan" },
+          { title: "Multicast", tone: "violet" },
+        ],
+        rows: [
+          { label: "Prefiks", values: ["2000::/3", "FE80::/10", "FF00::/8"] },
+          { label: "Qayerda ishlaydi", values: ["Butun internetda", "Faqat shu kanalda (router o'tkazmaydi)", "Guruhga obuna bo'lganlarga"] },
+          { label: "Misol", values: ["2001:db8:acad:1::10", "fe80::21a:2bff:fe3c:4d5e", "ff02::1 — kanaldagi hammaga"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -92,6 +150,27 @@ export const ipv6Basics: Lesson = {
       type: "learn",
       title: "/64 va SLAAC",
       body: "IPv6 da LAN subneti deyarli har doim /64: dastlabki 64 bit — tarmoq prefiksi, keyingi 64 bit — interfeys ID. Router prefiksni RA xabarlarida e'lon qiladi, kompyuter esa manzilini o'zi yaratadi (SLAAC) — DHCP'siz ham.",
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "Router e'lon qiladi (RA)",
+            caption: "Router RA xabarida prefiksni aytadi: 2001:db8:acad:1::/64 — dastlabki 64 bit.",
+            blocks: [
+              { id: "prefix", text: "Prefiks · 2001:db8:acad:1 · 64 bit", tone: "green", size: 1 },
+              { id: "iid", text: "? · 64 bit", tone: "muted", size: 1 },
+            ],
+          },
+          {
+            label: "Kompyuter o'zi yaratadi",
+            caption: "Qolgan 64 bit — interfeys ID — kompyuterning o'zi tomonidan yaratiladi (tasodifiy yoki EUI-64). DHCP kerak emas.",
+            blocks: [
+              { id: "prefix", text: "Prefiks · 2001:db8:acad:1 · 64 bit", tone: "green", size: 1 },
+              { id: "iid2", text: "Interfeys ID · 21a:2bff:fe3c:4d5e", tone: "cyan", size: 1 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -102,6 +181,46 @@ export const ipv6Basics: Lesson = {
         "RS / RA (Router Solicitation / Advertisement) — router'ni va tarmoq prefiksini topish (SLAAC uchun).",
         "RA'dagi bayroqlar klientga aytadi: manzilni o'zi yaratsinmi (SLAAC) yoki DHCPv6'dan olsinmi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "NDP: router va qo'shnilarni topish",
+        nodes: [
+          { id: "r1", label: "Router", device: "router", at: [1, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 1] },
+          { id: "pc", label: "PC1", device: "pc", at: [0, 1] },
+          { id: "pc2", label: "PC2", device: "pc", at: [2, 1], sub: "2001:db8:1::20" },
+        ],
+        links: [
+          { a: "r1", b: "sw" },
+          { a: "sw", b: "pc" },
+          { a: "sw", b: "pc2" },
+        ],
+        frames: [
+          {
+            caption: "RS: PC1 yoqildi va «Bu kanalda router bormi?» deb so'raydi (multicast ff02::2 — barcha routerlar).",
+            packets: [{ path: ["pc", "sw", "r1"], label: "RS", tone: "amber" }],
+            table: { title: "PC1 bilgani", rows: ["link-local: fe80::…"] },
+          },
+          {
+            caption: "RA: router prefiksni e'lon qiladi. PC1 SLAAC bilan global manzilini o'zi yaratadi.",
+            packets: [{ path: ["r1", "sw", "pc"], label: "RA: 2001:db8:1::/64", tone: "green" }],
+            table: { title: "PC1 bilgani", rows: ["link-local: fe80::…", "global: 2001:db8:1::10", "gateway: router'ning fe80 manzili"] },
+          },
+          {
+            caption: "NS: PC1 PC2 ga yozmoqchi, lekin MAC'ini bilmaydi. ARP o'rniga Neighbor Solicitation yuboradi.",
+            packets: [{ path: ["pc", "sw", "pc2"], label: "NS: ::20 kimda?", tone: "amber" }],
+            table: { title: "PC1 bilgani", rows: ["link-local: fe80::…", "global: 2001:db8:1::10", "gateway: router'ning fe80 manzili"] },
+          },
+          {
+            caption: "NA: PC2 o'z MAC'i bilan javob beradi. Endi kadrni to'g'ridan-to'g'ri yuborish mumkin.",
+            packets: [{ path: ["pc2", "sw", "pc"], label: "NA: MAC bb:bb…", tone: "green" }],
+            table: {
+              title: "PC1 bilgani",
+              rows: ["link-local: fe80::…", "global: 2001:db8:1::10", "gateway: router'ning fe80 manzili", "qo'shni: 2001:db8:1::20 → bb:bb…"],
+            },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -114,6 +233,42 @@ export const ipv6Basics: Lesson = {
         "7-bitni almashtirish: 00 → 02",
         "Interfeys ID: 021A:2BFF:FE3C:4D5E",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "1 · MAC manzil",
+            caption: "MAC: 00:1A:2B:3C:4D:5E — 48 bit. Interfeys ID uchun 64 bit kerak.",
+            blocks: [
+              { id: "a", text: "00:1A:2B", tone: "cyan" },
+              { id: "b", text: "3C:4D:5E", tone: "cyan" },
+            ],
+          },
+          {
+            label: "2 · FFFE qo'shish",
+            caption: "MAC ikkiga bo'linadi va o'rtasiga FFFE qo'shiladi — 64 bit bo'ldi.",
+            blocks: [
+              { id: "a", text: "00:1A:2B", tone: "cyan" },
+              { id: "fffe", text: "FF:FE", tone: "amber" },
+              { id: "b", text: "3C:4D:5E", tone: "cyan" },
+            ],
+          },
+          {
+            label: "3 · 7-bitni almashtirish",
+            caption: "Birinchi baytdagi 7-bit teskarisiga o'zgaradi: 00 → 02.",
+            blocks: [
+              { id: "a2", text: "02:1A:2B", tone: "green" },
+              { id: "fffe", text: "FF:FE", tone: "amber" },
+              { id: "b", text: "3C:4D:5E", tone: "cyan" },
+            ],
+          },
+          {
+            label: "4 · Natija",
+            caption: "Interfeys ID: 021A:2BFF:FE3C:4D5E. Prefiks bilan birga: 2001:db8:acad:1:21a:2bff:fe3c:4d5e.",
+            blocks: [{ id: "iid", text: "021A:2BFF:FE3C:4D5E", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "input",

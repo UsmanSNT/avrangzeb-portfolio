@@ -1,5 +1,5 @@
 import type { LearnStep } from "@/content/network-courses";
-import { VisualBlock } from "../Visuals";
+import { VisualBlock } from "../visuals";
 import { StepHeader, TerminalBlock } from "./shared";
 
 export function LearnView({ step }: { step: LearnStep }) {
@@ -26,7 +26,7 @@ export function LearnView({ step }: { step: LearnStep }) {
       )}
 
       {step.visual && (
-        <div className="mt-6 rounded-2xl border border-line bg-background/60 p-4 sm:p-5">
+        <div className="mt-6">
           <VisualBlock visual={step.visual} />
         </div>
       )}

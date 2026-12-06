@@ -46,6 +46,15 @@ export const iosCli: Lesson = {
         "end (yoki Ctrl + Z) — istalgan sozlash rejimidan to'g'ridan-to'g'ri R1# ga qaytadi.",
         "disable — R1# dan R1> ga tushadi.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "R1>", duration: "User EXEC", tone: "muted", note: "Ulangan zahoti shu yerdasiz: faqat cheklangan ko'rish. Yuqoriga: enable." },
+          { label: "R1#", duration: "Privileged EXEC", tone: "cyan", note: "Barcha show buyruqlari, saqlash, qayta yuklash. Sozlashga: configure terminal." },
+          { label: "R1(config)#", duration: "Global config", tone: "violet", note: "Butun qurilmaga oid sozlamalar: hostname, marshrutlar. Portga: interface g0/0." },
+          { label: "R1(config-if)#", duration: "Interface config", tone: "green", note: "Bitta port: IP manzil, no shutdown. exit — bir pog'ona orqaga, end — to'g'ri R1# ga." },
+        ],
+      },
     },
     {
       type: "order",
@@ -80,6 +89,19 @@ export const iosCli: Lesson = {
         "startup-config — yonganda yuklanadigan sozlamalar (NVRAM).",
         "copy running-config startup-config — joriyini saqlaydi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "running-config", tone: "amber" },
+          { title: "startup-config", tone: "green" },
+        ],
+        rows: [
+          { label: "Qayerda", values: ["RAM (operativ xotira)", "NVRAM (o'chganda ham saqlanadi)"] },
+          { label: "Qachon o'zgaradi", values: ["Har buyruqdan keyin darhol", "Faqat copy run start (yoki write) bilan"] },
+          { label: "O'chib-yonsa", values: ["Yo'qoladi", "Qurilma aynan shundan yuklanadi"] },
+          { label: "Ko'rish", values: ["show running-config", "show startup-config"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -145,6 +167,37 @@ export const iosCli: Lesson = {
       title: "SSH: masofadan xavfsiz kirish",
       body: "Telnet parolni ochiq matnda yuboradi, SSH esa shifrlaydi. SSH uchun RSA kalit kerak, kalit esa hostname va domen nomi bo'yicha yaratiladi. Shuning uchun tartib muhim.",
       points: ["1. hostname va ip domain-name", "2. crypto key generate rsa (kamida 1024 bit tavsiya)", "3. Lokal foydalanuvchi va VTY liniyalarida faqat SSH"],
+      visual: {
+        kind: "flow",
+        title: "Telnet parolni ochiq yuboradi, SSH esa shifrlaydi",
+        nodes: [
+          { id: "admin", label: "Administrator", device: "laptop", at: [0, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "r1", label: "R1", device: "router", at: [2, 0] },
+          { id: "spy", label: "Tinglovchi", device: "attacker", at: [1, 1] },
+        ],
+        links: [
+          { a: "admin", b: "sw" },
+          { a: "sw", b: "r1" },
+          { a: "sw", b: "spy" },
+        ],
+        frames: [
+          {
+            caption: "Telnet: login va parol ochiq matnda ketadi. Tarmoqni tinglayotgan har kim uni bemalol o'qiydi.",
+            packets: [
+              { path: ["admin", "sw", "r1"], label: "parol: Cisco123", tone: "amber" },
+              { path: ["admin", "sw", "spy"], label: "Cisco123", tone: "red" },
+            ],
+          },
+          {
+            caption: "SSH: hamma narsa shifrlangan. Tinglovchi ma'nosiz baytlarni ko'radi — parol ham, buyruqlar ham sir qoladi.",
+            packets: [
+              { path: ["admin", "sw", "r1"], label: "x8#Kq2…", tone: "green" },
+              { path: ["admin", "sw", "spy"], label: "x8#Kq2…", tone: "muted" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "cli",
@@ -189,6 +242,15 @@ export const iosCli: Lesson = {
         "0x2142 — startup-config e'tiborsiz qoldiriladi. Parol unutilganda ROMMON'da (yoqilganda Break) confreg 0x2142 berib, parolsiz kiriladi, so'ng konfiguratsiya tiklanib, parol almashtiriladi va qiymat 0x2102 ga qaytariladi.",
         "Shuning uchun konsol portiga jismoniy kirish = to'liq nazorat: qurilmalar qulflangan shkafda turishi kerak.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "POST", duration: "ROM", tone: "muted", note: "Qurilma o'z apparatini tekshiradi: xotira, portlar, ventilyator." },
+          { label: "Bootstrap", duration: "ROM", tone: "violet", note: "ROM'dagi kichik dastur config-register qiymatini o'qiydi va IOS'ni qayerdan yuklashni hal qiladi." },
+          { label: "IOS yuklanadi", duration: "flash", tone: "cyan", note: "Operatsion tizim flash xotiradan RAM'ga ko'chiriladi." },
+          { label: "startup-config", duration: "NVRAM", tone: "green", note: "0x2102 — sozlamalar NVRAM'dan o'qiladi. 0x2142 — o'tkazib yuboriladi: parolni tiklash yo'li shu." },
+        ],
+      },
     },
     {
       type: "quiz",

@@ -31,6 +31,43 @@ export const natPat: Lesson = {
         "Inside global — uni internetda ifodalovchi ommaviy manzil (203.0.113.2).",
         "Outside global — internetdagi server manzili.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Inside local, inside global va outside global",
+        nodes: [
+          { id: "pc", label: "PC", device: "pc", at: [0, 0], sub: "192.168.1.10" },
+          { id: "r1", label: "R1 (NAT)", device: "router", at: [1, 0], sub: "203.0.113.2" },
+          { id: "srv", label: "Server", device: "server", at: [2, 0], sub: "93.184.216.34" },
+        ],
+        links: [
+          { a: "pc", b: "r1" },
+          { a: "r1", b: "srv" },
+        ],
+        zones: [
+          { label: "Inside", tone: "green", from: [0, 0], to: [0, 0] },
+          { label: "Outside", tone: "violet", from: [2, 0], to: [2, 0] },
+        ],
+        frames: [
+          {
+            caption: "Ichkarida paket manbasi — inside local: kompyuterning private manzili.",
+            packets: [{ path: ["pc", "r1"], label: "src 192.168.1.10" }],
+            table: { title: "Atamalar", rows: ["Inside local: 192.168.1.10"] },
+          },
+          {
+            caption: "Chiqishda manba inside global'ga almashadi. Server manzili esa outside global.",
+            packets: [{ path: ["r1", "srv"], label: "src 203.0.113.2", tone: "violet" }],
+            table: { title: "Atamalar", rows: ["Inside local: 192.168.1.10", "Inside global: 203.0.113.2", "Outside global: 93.184.216.34"] },
+          },
+          {
+            caption: "Javob inside global manzilga keladi va router uni yana inside local'ga qaytarib tarjima qiladi.",
+            packets: [
+              { path: ["srv", "r1"], label: "→ 203.0.113.2", tone: "green" },
+              { path: ["r1", "pc"], label: "→ 192.168.1.10", tone: "green", then: true },
+            ],
+            table: { title: "Atamalar", rows: ["Inside local: 192.168.1.10", "Inside global: 203.0.113.2", "Outside global: 93.184.216.34"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -54,13 +91,44 @@ export const natPat: Lesson = {
       title: "PAT ishda",
       body: "Router har chiquvchi ulanish uchun yozuv saqlaydi: qaysi private manzil va port qaysi ommaviy manzil va portga almashtirildi. Javob kelganda shu yozuv bo'yicha teskari almashtiradi.",
       visual: {
-        kind: "sequence",
-        actors: ["PC 192.168.1.10", "R1 (NAT)", "Server"],
-        messages: [
-          { from: 0, to: 1, label: "Manba: 192.168.1.10:51000" },
-          { from: 1, to: 2, label: "Manba almashtirildi: 203.0.113.2:51000" },
-          { from: 2, to: 1, label: "Javob: 203.0.113.2:51000 ga" },
-          { from: 1, to: 0, label: "Qaytarildi: 192.168.1.10:51000 ga" },
+        kind: "flow",
+        title: "PAT: ikki kompyuter bitta ommaviy IP orqali, farq — port raqamida",
+        nodes: [
+          { id: "pc1", label: "PC1", device: "pc", at: [0, 0], sub: "192.168.1.10" },
+          { id: "pc2", label: "PC2", device: "pc", at: [0, 1], sub: "192.168.1.11" },
+          { id: "r1", label: "R1 (PAT)", device: "router", at: [1, 0.5], sub: "203.0.113.2" },
+          { id: "srv", label: "Server", device: "server", at: [2, 0.5] },
+        ],
+        links: [
+          { a: "pc1", b: "r1" },
+          { a: "pc2", b: "r1" },
+          { a: "r1", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "PC1 ulanmoqda: manba 192.168.1.10:51000 → R1 uni 203.0.113.2:51000 ga almashtiradi va yozib qo'yadi.",
+            packets: [
+              { path: ["pc1", "r1"], label: ".10:51000" },
+              { path: ["r1", "srv"], label: "203.0.113.2:51000", tone: "violet", then: true },
+            ],
+            table: { title: "NAT jadvali", rows: ["192.168.1.10:51000 ⇄ 203.0.113.2:51000"] },
+          },
+          {
+            caption: "PC2 ham tasodifan 51000 portidan chiqdi. Port band — R1 unga boshqa port beradi: 51001.",
+            packets: [
+              { path: ["pc2", "r1"], label: ".11:51000", tone: "amber" },
+              { path: ["r1", "srv"], label: "203.0.113.2:51001", tone: "violet", then: true },
+            ],
+            table: { title: "NAT jadvali", rows: ["192.168.1.10:51000 ⇄ 203.0.113.2:51000", "192.168.1.11:51000 ⇄ 203.0.113.2:51001"] },
+          },
+          {
+            caption: "Javob 203.0.113.2:51001 ga keldi — jadval bo'yicha bu PC2 niki. Router manzil va portni qaytarib almashtiradi.",
+            packets: [
+              { path: ["srv", "r1"], label: "→ :51001", tone: "green" },
+              { path: ["r1", "pc2"], label: "→ .11:51000", tone: "green", then: true },
+            ],
+            table: { title: "NAT jadvali", rows: ["192.168.1.10:51000 ⇄ 203.0.113.2:51000", "192.168.1.11:51000 ⇄ 203.0.113.2:51001"] },
+          },
         ],
       },
     },
@@ -125,6 +193,35 @@ export const natPat: Lesson = {
       title: "Static NAT: serverni tashqariga ochish",
       body: "Ofis veb-serveri internetdan ochilishi kerak bo'lsa, unga doimiy ommaviy manzil beriladi. Bunda tashqaridan kelgan ulanishlar ham ichkariga o'tadi.",
       terminal: ["R1(config)# ip nat inside source static 192.168.1.100 203.0.113.10"],
+      visual: {
+        kind: "flow",
+        title: "Static NAT: tashqaridan ommaviy manzilga kelgan ulanish ichkaridagi serverga o'tadi",
+        nodes: [
+          { id: "client", label: "Mijoz", device: "laptop", at: [0, 0] },
+          { id: "r1", label: "R1", device: "router", at: [1, 0], sub: "203.0.113.5" },
+          { id: "web", label: "Veb-server", device: "server", at: [2, 0], sub: "192.168.1.100" },
+        ],
+        links: [
+          { a: "client", b: "r1" },
+          { a: "r1", b: "web" },
+        ],
+        zones: [
+          { label: "Outside", tone: "violet", from: [0, 0], to: [0, 0] },
+          { label: "Inside", tone: "green", from: [2, 0], to: [2, 0] },
+        ],
+        frames: [
+          {
+            caption: "Internetdagi mijoz saytga — ommaviy manzil 203.0.113.5 ga murojaat qiladi.",
+            packets: [{ path: ["client", "r1"], label: "→ 203.0.113.5:443" }],
+            table: { title: "Doimiy yozuv", rows: ["192.168.1.100 ⇄ 203.0.113.5"] },
+          },
+          {
+            caption: "Yozuv doimiy (1:1), shuning uchun router ulanishni tashqaridan ham ichkariga o'tkazadi.",
+            packets: [{ path: ["r1", "web"], label: "→ 192.168.1.100:443", tone: "green" }],
+            table: { title: "Doimiy yozuv", rows: ["192.168.1.100 ⇄ 203.0.113.5"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",

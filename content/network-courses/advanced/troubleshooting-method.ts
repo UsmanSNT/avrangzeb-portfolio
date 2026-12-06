@@ -35,6 +35,18 @@ export const troubleshootingMethod: Lesson = {
         "6. Tekshirish: foydalanuvchi bilan birga.",
         "7. Hujjatlash: nima bo'ldi va qanday hal qilindi.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "Muammoni aniqlash", tone: "cyan", note: "Kim, nima, qachondan beri, qancha foydalanuvchi." },
+          { label: "Ma'lumot yig'ish", tone: "cyan", note: "show buyruqlari, loglar va oxirgi o'zgarishlar." },
+          { label: "Gipoteza", tone: "violet", note: "Dalillarga ko'ra eng ehtimoliy sabab." },
+          { label: "Sinash", tone: "violet", note: "Gipotezani tasdiqlash yoki rad etish. Rad etilsa — keyingi gipoteza." },
+          { label: "Tuzatish", tone: "amber", note: "O'zgarish rollback rejasi bilan kiritiladi." },
+          { label: "Tekshirish", tone: "green", note: "Foydalanuvchi bilan birga: muammo haqiqatan yo'qoldimi." },
+          { label: "Hujjatlash", tone: "green", note: "Nima bo'ldi va qanday hal qilindi — keyingi safar tezroq." },
+        ],
+      },
     },
     {
       type: "order",
@@ -51,6 +63,19 @@ export const troubleshootingMethod: Lesson = {
         "Follow the path — paket yo'li bo'ylab qurilmama-qurilma.",
         "Taqqoslash — ishlayotgan qurilma konfiguratsiyasi bilan solishtirish.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Divide and conquer", tone: "cyan" },
+          { title: "Follow the path", tone: "green" },
+          { title: "Taqqoslash", tone: "violet" },
+        ],
+        rows: [
+          { label: "Qayerdan boshlanadi", values: ["O'rtadan — 3-qatlamdan (ping)", "Manbadan, paket yo'li bo'ylab", "Ishlayotgan nusxadan"] },
+          { label: "Qachon qulay", values: ["Belgilari noaniq muammolarda", "Yo'l ma'lum, qayerda uzilgani noma'lum bo'lsa", "Bir xil qurilmalarning biri ishlamasa"] },
+          { label: "Misol", values: ["ping o'tsa — yuqoriga, o'tmasa — pastga", "PC → switch → router → firewall", "Ishlayotgan switch config'i bilan diff"] },
+        ],
+      },
     },
     {
       type: "learn",
@@ -164,6 +189,39 @@ export const troubleshootingMethod: Lesson = {
         "Device ID  Local Intrfce  Holdtme  Capability  Platform  Port ID",
         "SW1        Gig 0/0        152      S I         2960      Gig 0/1",
       ],
+      visual: {
+        kind: "flow",
+        title: "CDP/LLDP: qo'shni qurilmalar o'zlari haqida e'lon qiladi",
+        nodes: [
+          { id: "r1", label: "HQ-R1", device: "router", at: [1, 0] },
+          { id: "sw", label: "HQ-SW1", device: "switch", at: [1, 1] },
+          { id: "sw2", label: "HQ-SW2", device: "switch", at: [0, 2] },
+          { id: "tel", label: "IP telefon", device: "ipphone", at: [2, 2] },
+        ],
+        links: [
+          { a: "r1", b: "sw", label: "Gi0/1" },
+          { a: "sw", b: "sw2", label: "Gi0/24" },
+          { a: "sw", b: "tel", label: "Fa0/5" },
+        ],
+        frames: [
+          {
+            caption: "Har qurilma vaqti-vaqti bilan qo'shnilariga o'z nomi, modeli va porti haqida xabar yuboradi.",
+            packets: [
+              { path: ["r1", "sw"], label: "CDP", tone: "violet" },
+              { path: ["sw2", "sw"], label: "CDP", tone: "violet" },
+              { path: ["tel", "sw"], label: "LLDP", tone: "violet" },
+            ],
+          },
+          {
+            caption: "Notanish tarmoqda show cdp neighbors bir qarashda «qaysi port qaysi qurilmaga ulangan»ni ko'rsatadi.",
+            focus: ["sw"],
+            table: {
+              title: "HQ-SW1# show cdp neighbors",
+              rows: ["HQ-R1    Gi0/1   →  R  ISR4331  Gi0/0/1", "HQ-SW2   Gi0/24  →  S  C9200    Gi0/1", "SEP001A  Fa0/5   →  P  CP-8841  Port 1"],
+            },
+          },
+        ],
+      },
     },
     {
       type: "cli",

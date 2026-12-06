@@ -42,6 +42,14 @@
   --blue-text: #7dd3fc;
   --accent-blue-deep: #2563eb;
 
+  /* Diagram roles (course visuals): warning, failure and a neutral extra series */
+  --accent-amber: #fbbf24;
+  --amber-text: #fcd34d;
+  --accent-red: #f87171;
+  --red-text: #fca5a5;
+  --accent-violet: #a78bfa;
+  --violet-text: #c4b5fd;
+
   --app-font-sans: "Segoe UI", system-ui, sans-serif;
   --app-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
@@ -78,6 +86,13 @@
   --accent-blue: #1254e2;
   --blue-text: #1d4ed8;
   --accent-blue-deep: #1e40af;
+
+  --accent-amber: #b45309;
+  --amber-text: #92400e;
+  --accent-red: #dc2626;
+  --red-text: #b91c1c;
+  --accent-violet: #7c3aed;
+  --violet-text: #6d28d9;
 }
 
 @theme inline {
@@ -103,6 +118,12 @@
   --color-accent-blue: var(--accent-blue);
   --color-blue-text: var(--blue-text);
   --color-accent-blue-deep: var(--accent-blue-deep);
+  --color-accent-amber: var(--accent-amber);
+  --color-amber-text: var(--amber-text);
+  --color-accent-red: var(--accent-red);
+  --color-red-text: var(--red-text);
+  --color-accent-violet: var(--accent-violet);
+  --color-violet-text: var(--violet-text);
 
   --font-sans: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
@@ -572,5 +593,22 @@ html.theme-transition *::after {
   .book-animate-breathe,
   .book-animate-petal {
     animation: none !important;
+  }
+}
+
+/* Course diagrams: "marching" dashes along a cable while a packet travels on it. */
+@keyframes course-flow-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.course-flow-dash {
+  animation: course-flow-dash 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-flow-dash {
+    animation: none;
   }
 }

@@ -21,6 +21,43 @@ export const automationBasics: Lesson = {
       type: "learn",
       title: "Nega avtomatlashtirish?",
       body: "100 ta switch'da bitta VLAN qo'shish qo'lda butun kun oladi va bir joyda xato qilish ehtimoli yuqori. Skript buni daqiqalarda va har joyda bir xil bajaradi. Shuning uchun CCNA'da ham avtomatlashtirish bo'limi bor va ish e'lonlarida Python tobora ko'p so'raladi.",
+      visual: {
+        kind: "flow",
+        title: "Qo'lda — birma-bir, skript bilan — hammasiga birdan",
+        nodes: [
+          { id: "admin", label: "Muhandis", device: "laptop", at: [1.5, 0] },
+          { id: "s1", label: "SW1", device: "switch", at: [0, 1] },
+          { id: "s2", label: "SW2", device: "switch", at: [1, 1] },
+          { id: "s3", label: "SW3", device: "switch", at: [2, 1] },
+          { id: "s4", label: "SW4", device: "switch", at: [3, 1] },
+        ],
+        links: [
+          { a: "admin", b: "s1" },
+          { a: "admin", b: "s2" },
+          { a: "admin", b: "s3" },
+          { a: "admin", b: "s4" },
+        ],
+        frames: [
+          {
+            caption: "Qo'lda: har switch'ga alohida kirib, VLAN qo'shasiz. 100 ta switch — butun kun va xato qilish ehtimoli katta.",
+            packets: [
+              { path: ["admin", "s1"], label: "vlan 50", tone: "amber" },
+              { path: ["admin", "s2"], label: "vlan 50", tone: "amber", then: true },
+              { path: ["admin", "s3"], label: "vlan 50", tone: "amber", then: true },
+              { path: ["admin", "s4"], label: "vlan 50", tone: "amber", then: true },
+            ],
+          },
+          {
+            caption: "Skript (Ansible yoki Python): bitta buyruq — hamma switch'ga bir vaqtda va bir xil. Daqiqalar ichida.",
+            packets: [
+              { path: ["admin", "s1"], label: "vlan 50", tone: "green" },
+              { path: ["admin", "s2"], label: "vlan 50", tone: "green" },
+              { path: ["admin", "s3"], label: "vlan 50", tone: "green" },
+              { path: ["admin", "s4"], label: "vlan 50", tone: "green" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -148,6 +185,16 @@ export const automationBasics: Lesson = {
         "Javob kodlari: 200 OK, 201 Created, 400 noto'g'ri so'rov, 401 autentifikatsiya yo'q, 403 ruxsat yo'q, 404 topilmadi, 500 server xatosi.",
         "Autentifikatsiya odatda token bilan, Authorization sarlavhasida.",
       ],
+      visual: {
+        kind: "sequence",
+        actors: ["Skript", "Kontroller API"],
+        messages: [
+          { from: 0, to: 1, label: "GET /api/v1/devices · token", note: "GET — faqat o'qish. Token Authorization sarlavhasida yuboriladi." },
+          { from: 1, to: 0, label: "200 OK · JSON ro'yxat", note: "Javob JSON'da: qurilmalar ro'yxati." },
+          { from: 0, to: 1, label: "POST /api/v1/vlans {\"id\": 50}", note: "POST — yangi narsa yaratish." },
+          { from: 1, to: 0, label: "201 Created", note: "201 — yaratildi. Token bo'lmaganda 401, ruxsat bo'lmaganda 403 qaytardi." },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -243,6 +290,16 @@ export const automationBasics: Lesson = {
         "Parollar kodda emas: getpass, muhit o'zgaruvchisi yoki parollar ombori.",
         "Skriptlar Git'da, o'zgarishlar hamkasb ko'rigidan o'tadi.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "Faqat o'qish", tone: "muted", note: "Birinchi skriptlar — faqat show buyruqlari: hech narsani buzmaydi." },
+          { label: "Laboratoriya", tone: "cyan", note: "O'zgartiruvchi skript avval Packet Tracer yoki test qurilmalarda." },
+          { label: "1–2 qurilma", tone: "amber", note: "Haqiqiy tarmoqda — avval bitta-ikkita qurilmada, natija tekshiriladi." },
+          { label: "Git va ko'rik", tone: "violet", note: "Skript Git'da, o'zgarish hamkasb ko'rigidan o'tadi; parollar kodda emas." },
+          { label: "Hammasiga", tone: "green", note: "Shundan keyingina butun tarmoqqa — rollback rejasi bilan." },
+        ],
+      },
     },
     {
       type: "quiz",

@@ -21,19 +21,57 @@ export const firewallBasics: Lesson = {
       type: "learn",
       title: "ACL yetarli emasmi?",
       body: "2-bosqichdagi ACL har paketni alohida tekshiradi: u paket qaysi ulanishning javobi ekanini bilmaydi. Shuning uchun internetdan javoblar kirishi uchun ACL'da keng ochiq qoidalar yozishga to'g'ri keladi. Stateful firewall esa har ulanishni holatlar jadvaliga yozadi: ichkaridan boshlangan ulanishning javobi avtomatik o'tadi, tashqaridan boshlangan begona ulanish esa to'siladi.",
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "ACL (stateless)", tone: "amber" },
+          { title: "Stateful firewall", tone: "green" },
+        ],
+        rows: [
+          { label: "Har paketga", values: ["Alohida qaraydi, oldingisini eslamaydi", "Qaysi ulanishga tegishli ekanini biladi"] },
+          { label: "Javob trafigi", values: ["Uni o'tkazish uchun keng qoida kerak", "Jadvalda bor bo'lsa — avtomatik o'tadi"] },
+          { label: "Tashqaridan begona ulanish", values: ["Qoida keng bo'lsa, o'tib ketishi mumkin", "Jadvalda yo'q — to'siladi"] },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Holatlar jadvali",
       body: "Firewall chiquvchi ulanishni eslab qoladi va faqat unga mos javobni ichkariga o'tkazadi.",
       visual: {
-        kind: "sequence",
-        actors: ["PC (inside)", "Firewall", "Sayt (internet)"],
-        messages: [
-          { from: 0, to: 1, label: "SYN 10.10.10.20:51000 → 443" },
-          { from: 1, to: 2, label: "Ruxsat; ulanish jadvalga yozildi" },
-          { from: 2, to: 1, label: "SYN/ACK (javob)" },
-          { from: 1, to: 0, label: "Jadvalda bor — o'tkazildi" },
+        kind: "flow",
+        title: "Stateful firewall ichkaridan boshlangan ulanishni eslab qoladi",
+        nodes: [
+          { id: "pc", label: "PC (inside)", device: "pc", at: [0, 0], sub: "10.10.10.20" },
+          { id: "fw", label: "Firewall", device: "firewall", at: [1, 0] },
+          { id: "web", label: "Sayt", device: "server", at: [2, 0], sub: "93.184.216.34" },
+          { id: "evil", label: "Begona", device: "attacker", at: [2, 1] },
+        ],
+        links: [
+          { a: "pc", b: "fw" },
+          { a: "fw", b: "web" },
+          { a: "fw", b: "evil" },
+        ],
+        zones: [
+          { label: "Inside", tone: "green", from: [0, 0], to: [0, 0] },
+          { label: "Outside", tone: "violet", from: [2, 0], to: [2, 1] },
+        ],
+        frames: [
+          {
+            caption: "PC saytga ulanmoqda. Firewall siyosatga ko'ra ruxsat beradi va ulanishni holatlar jadvaliga yozadi.",
+            packets: [{ path: ["pc", "fw", "web"], label: "SYN → 443" }],
+            table: { title: "Holatlar jadvali", rows: ["10.10.10.20:51000 → 93.184.216.34:443  TCP"] },
+          },
+          {
+            caption: "Sayt javob qaytardi. Firewall jadvalga qaraydi: bu mavjud ulanishning javobi — o'tkazadi.",
+            packets: [{ path: ["web", "fw", "pc"], label: "SYN/ACK", tone: "green" }],
+            table: { title: "Holatlar jadvali", rows: ["10.10.10.20:51000 → 93.184.216.34:443  TCP  ESTABLISHED"] },
+          },
+          {
+            caption: "Tashqaridan kimdir o'zi ulanmoqchi bo'ldi. Jadvalda bunday ulanish yo'q — paket to'siladi.",
+            packets: [{ path: ["evil", "fw"], label: "SYN → 10.10.10.20", tone: "red", drop: true }],
+            table: { title: "Holatlar jadvali", rows: ["10.10.10.20:51000 → 93.184.216.34:443  TCP  ESTABLISHED"] },
+          },
         ],
       },
     },
@@ -49,17 +87,41 @@ export const firewallBasics: Lesson = {
       title: "Zonalar va DMZ",
       body: "Firewall interfeyslari zonalarga bo'linadi: ichki tarmoq (inside), internet (outside) va ommaviy serverlar uchun alohida zona — DMZ. Trafik zonadan zonaga faqat siyosat bo'yicha o'tadi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Inside, DMZ va outside zonalari orasidagi siyosat",
         nodes: [
-          { id: "net", label: "Outside", icon: "cloud" },
-          { id: "fw", label: "Firewall", icon: "router" },
-          { id: "lan", label: "Inside", icon: "switch" },
-          { id: "dmz", label: "DMZ", icon: "server" },
+          { id: "pc", label: "Xodim", device: "pc", at: [0, 0] },
+          { id: "fw", label: "Firewall", device: "firewall", at: [1, 0] },
+          { id: "net", label: "Internet", device: "cloud", at: [2, 0] },
+          { id: "web", label: "Veb-server", device: "server", at: [1, 1] },
         ],
         links: [
-          ["net", "fw"],
-          ["fw", "lan"],
-          ["fw", "dmz"],
+          { a: "pc", b: "fw" },
+          { a: "fw", b: "net" },
+          { a: "fw", b: "web" },
+        ],
+        zones: [
+          { label: "Inside", tone: "green", from: [0, 0], to: [0, 0] },
+          { label: "Outside", tone: "violet", from: [2, 0], to: [2, 0] },
+          { label: "DMZ", tone: "amber", from: [1, 1], to: [1, 1] },
+        ],
+        frames: [
+          {
+            caption: "Inside → outside: ruxsat. Xodimlar internetdan foydalanadi.",
+            packets: [{ path: ["pc", "fw", "net"], label: "Internet", tone: "green" }],
+          },
+          {
+            caption: "Outside → DMZ: faqat ommaviy xizmat, masalan 443. Mijozlar saytni ochadi.",
+            packets: [{ path: ["net", "fw", "web"], label: "→ :443", tone: "green" }],
+          },
+          {
+            caption: "Outside → inside: hech qachon to'g'ridan-to'g'ri.",
+            packets: [{ path: ["net", "fw"], label: "→ inside", tone: "red", drop: true }],
+          },
+          {
+            caption: "DMZ → inside: faqat minimal kerakli port. Veb-server buzilsa ham, hujumchi u orqali ichkariga o'tolmaydi.",
+            packets: [{ path: ["web", "fw"], label: "SSH → inside", tone: "red", drop: true }],
+          },
         ],
       },
     },
@@ -96,6 +158,18 @@ export const firewallBasics: Lesson = {
         "IPS — ma'lum hujum imzolarini to'sadi; URL filtrlash va TLS inspeksiya.",
         "Uchraydigan nomlar: Palo Alto, Fortinet FortiGate, Cisco Secure Firewall, Check Point; ochiq manbali — pfSense, OPNsense.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Klassik firewall", tone: "muted" },
+          { title: "NGFW", tone: "green" },
+        ],
+        rows: [
+          { label: "Nimaga qaraydi", values: ["IP manzil va port", "Ilova, foydalanuvchi, mazmun"] },
+          { label: "Qoida misoli", values: ["10.10.10.0/24 → any : 443 ruxsat", "Buxgalteriya guruhi → Zoom ruxsat, YouTube yo'q"] },
+          { label: "Hujumlar", values: ["Faqat portni yopish", "IPS imzolari, URL filtr, TLS inspeksiya"] },
+        ],
+      },
     },
     {
       type: "learn",
@@ -209,6 +283,40 @@ export const firewallBasics: Lesson = {
         "O'zgarishdan keyin sudo systemctl restart ssh — lekin joriy seansni yopmasdan, yangi oynada kirishni sinab ko'ring.",
         "fail2ban — ko'p marta xato kirgan manzillarni vaqtincha bloklaydi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "fail2ban parol taxmin qiluvchini bloklaydi, kalitli administrator esa kiradi",
+        nodes: [
+          { id: "bot", label: "Bot", device: "attacker", at: [0, 0] },
+          { id: "srv", label: "Server · sshd", device: "server", at: [1, 0.5] },
+          { id: "admin", label: "Administrator", device: "laptop", at: [0, 1] },
+        ],
+        links: [
+          { a: "bot", b: "srv" },
+          { a: "admin", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Internetdagi bot parollarni birin-ketin taxmin qilyapti.",
+            packets: [
+              { path: ["bot", "srv"], label: "root / 123456", tone: "red", drop: true },
+              { path: ["bot", "srv"], label: "admin / qwerty", tone: "red", drop: true, then: true },
+            ],
+            table: { title: "auth.log", rows: ["Failed password for root", "Failed password for admin"] },
+          },
+          {
+            caption: "PasswordAuthentication no: parol bilan kirish umuman o'chirilgan. fail2ban esa bot manzilini vaqtincha bloklaydi.",
+            blocked: [["bot", "srv"]],
+            table: { title: "auth.log", rows: ["Failed password for root", "Failed password for admin", "fail2ban: Ban 45.155.x.x"] },
+          },
+          {
+            caption: "Administrator ed25519 kaliti bilan kiradi — parol tarmoqda umuman yurmaydi.",
+            blocked: [["bot", "srv"]],
+            packets: [{ path: ["admin", "srv"], label: "SSH kalit", tone: "green" }],
+            table: { title: "auth.log", rows: ["Failed password for root", "Failed password for admin", "fail2ban: Ban 45.155.x.x", "Accepted publickey for admin"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -245,6 +353,42 @@ export const firewallBasics: Lesson = {
         "closed — paket yetib bordi, lekin portda xizmat yo'q (RST qaytdi).",
         "filtered — javob yo'q: paketni firewall tashlamoqda.",
       ],
+      visual: {
+        kind: "flow",
+        title: "nmap natijalari: open, closed va filtered",
+        nodes: [
+          { id: "scan", label: "Sizning noutbuk", device: "laptop", at: [0, 0] },
+          { id: "fw", label: "Firewall", device: "firewall", at: [1, 0] },
+          { id: "srv", label: "Server", device: "server", at: [2, 0] },
+        ],
+        links: [
+          { a: "scan", b: "fw" },
+          { a: "fw", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "22-port: server SYN/ACK bilan javob berdi — open: xizmat ishlayapti.",
+            packets: [
+              { path: ["scan", "fw", "srv"], label: "SYN :22" },
+              { path: ["srv", "fw", "scan"], label: "SYN/ACK", tone: "green", then: true },
+            ],
+            table: { title: "nmap", rows: ["22/tcp    open"] },
+          },
+          {
+            caption: "23-port: paket serverga yetdi, lekin xizmat yo'q — RST qaytdi: closed.",
+            packets: [
+              { path: ["scan", "fw", "srv"], label: "SYN :23" },
+              { path: ["srv", "fw", "scan"], label: "RST", tone: "amber", then: true },
+            ],
+            table: { title: "nmap", rows: ["22/tcp    open", "23/tcp    closed"] },
+          },
+          {
+            caption: "3389-port: firewall paketni jim tashladi, javob yo'q — filtered. Qoidalaringiz ishlayapti.",
+            packets: [{ path: ["scan", "fw"], label: "SYN :3389", tone: "red", drop: true }],
+            table: { title: "nmap", rows: ["22/tcp    open", "23/tcp    closed", "3389/tcp  filtered"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

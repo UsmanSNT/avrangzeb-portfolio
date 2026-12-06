@@ -44,6 +44,45 @@ export const switchingTroubleshooting: Lesson = {
         "switchport trunk allowed vlan add 20    ← ro'yxatga QO'SHADI",
         "switchport trunk allowed vlan remove 20 ← ro'yxatdan OLIB TASHLAYDI",
       ],
+      visual: {
+        kind: "flow",
+        title: "switchport trunk allowed vlan 20 ro'yxatni almashtirib yuboradi",
+        nodes: [
+          { id: "sw1", label: "SW1", device: "switch", at: [0.5, 0] },
+          { id: "sw2", label: "SW2", device: "switch", at: [2.5, 0] },
+          { id: "a1", label: "Savdo", device: "pc", at: [0, 1], sub: "VLAN 10" },
+          { id: "n1", label: "Yangi bo'lim", device: "pc", at: [1, 1], sub: "VLAN 20" },
+          { id: "a2", label: "Savdo", device: "pc", at: [2, 1], sub: "VLAN 10" },
+          { id: "n2", label: "Yangi bo'lim", device: "pc", at: [3, 1], sub: "VLAN 20" },
+        ],
+        links: [
+          { a: "sw1", b: "sw2", medium: "trunk", label: "Trunk" },
+          { a: "sw1", b: "a1" },
+          { a: "sw1", b: "n1" },
+          { a: "sw2", b: "a2" },
+          { a: "sw2", b: "n2" },
+        ],
+        frames: [
+          {
+            caption: "Hozir trunk'da 10 va 99 ruxsat etilgan: savdo bo'limi bemalol ishlayapti.",
+            packets: [{ path: ["a1", "sw1", "sw2", "a2"], label: "VLAN 10" }],
+            table: { title: "Trunk: allowed VLAN", rows: ["10, 99"] },
+          },
+          {
+            caption: "Administrator yozdi: switchport trunk allowed vlan 20. Ro'yxat butunlay almashdi — VLAN 10 trunk'dan o'tmay qoldi!",
+            packets: [{ path: ["a1", "sw1"], label: "VLAN 10", tone: "red", drop: true }],
+            table: { title: "Trunk: allowed VLAN", rows: ["20"] },
+          },
+          {
+            caption: "To'g'risi: switchport trunk allowed vlan add 20. Eski ro'yxat saqlanadi, yangisi qo'shiladi.",
+            packets: [
+              { path: ["a1", "sw1", "sw2", "a2"], label: "VLAN 10" },
+              { path: ["n1", "sw1", "sw2", "n2"], label: "VLAN 20", tone: "amber" },
+            ],
+            table: { title: "Trunk: allowed VLAN", rows: ["10, 20, 99"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -69,6 +108,21 @@ export const switchingTroubleshooting: Lesson = {
         "access + auto / desirable / access → access.",
         "trunk + access → xato: rejimlar mos emas, trafik buziladi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "auto", tone: "muted" },
+          { title: "desirable", tone: "cyan" },
+          { title: "trunk", tone: "green" },
+          { title: "access", tone: "amber" },
+        ],
+        rows: [
+          { label: "Qarshi tomon: auto", values: ["access", "trunk", "trunk", "access"] },
+          { label: "Qarshi tomon: desirable", values: ["trunk", "trunk", "trunk", "access"] },
+          { label: "Qarshi tomon: trunk", values: ["trunk", "trunk", "trunk", "xato: mos emas"] },
+          { label: "Qarshi tomon: access", values: ["access", "access", "xato: mos emas", "access"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -123,6 +177,16 @@ export const switchingTroubleshooting: Lesson = {
         "So'ng portda shutdown, keyin no shutdown.",
         "errdisable recovery cause ... — avtomatik tiklanishni yoqish mumkin, lekin sababni yashirmang.",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "Port ishlayapti", tone: "green", note: "Qurilma ulangan, trafik o'tyapti." },
+          { label: "Buzilish aniqlandi", tone: "amber", note: "Begona MAC (port security), BPDU (BPDU Guard) yoki link-flap." },
+          { label: "err-disabled", tone: "red", note: "Switch portni o'chirdi. O'z-o'zidan tiklanmaydi: show interfaces status err-disabled." },
+          { label: "Sababni bartaraf eting", tone: "violet", note: "Begona qurilmani uzing yoki sozlamani to'g'rilang. Busiz port yana o'chadi." },
+          { label: "shutdown → no shutdown", tone: "cyan", note: "Port qayta yoqiladi va ishga tushadi." },
+        ],
+      },
     },
     {
       type: "cli",

@@ -22,17 +22,39 @@ export const trunking: Lesson = {
       title: "Muammo: ikki switch, ko'p VLAN",
       body: "Savdo bo'limi ikki qavatda joylashgan: VLAN 10 ham SW1 da, ham SW2 da bor. Har VLAN uchun switch'lar orasiga alohida kabel tortish — isrof. Trunk bitta kabel orqali barcha VLAN'larni tashiydi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Ikki qavat, ikki VLAN, switch'lar orasida bitta trunk kabel",
         nodes: [
-          { id: "pc1", label: "PC1 · VLAN 10", icon: "host" },
-          { id: "sw1", label: "SW1", icon: "switch" },
-          { id: "sw2", label: "SW2", icon: "switch" },
-          { id: "pc2", label: "PC2 · VLAN 10", icon: "host" },
+          { id: "sw1", label: "SW1 · 1-qavat", device: "switch", at: [0.5, 0] },
+          { id: "sw2", label: "SW2 · 2-qavat", device: "switch", at: [2.5, 0] },
+          { id: "a1", label: "Savdo", device: "pc", at: [0, 1], sub: "VLAN 10" },
+          { id: "b1", label: "Kadrlar", device: "pc", at: [1, 1], sub: "VLAN 20" },
+          { id: "a2", label: "Savdo", device: "pc", at: [2, 1], sub: "VLAN 10" },
+          { id: "b2", label: "Kadrlar", device: "pc", at: [3, 1], sub: "VLAN 20" },
         ],
         links: [
-          ["pc1", "sw1"],
-          ["sw1", "sw2"],
-          ["sw2", "pc2"],
+          { a: "sw1", b: "sw2", medium: "trunk", label: "Trunk" },
+          { a: "sw1", b: "a1" },
+          { a: "sw1", b: "b1" },
+          { a: "sw2", b: "a2" },
+          { a: "sw2", b: "b2" },
+        ],
+        frames: [
+          {
+            caption: "1-qavatdagi savdo xodimi (VLAN 10) 2-qavatdagi hamkasbiga yozmoqda. Kadr trunk orqali o'tadi.",
+            packets: [{ path: ["a1", "sw1", "sw2", "a2"], label: "VLAN 10" }],
+          },
+          {
+            caption: "Kadrlar bo'limi (VLAN 20) trafigi ham o'sha bitta kabeldan o'tadi.",
+            packets: [{ path: ["b1", "sw1", "sw2", "b2"], label: "VLAN 20", tone: "amber" }],
+          },
+          {
+            caption: "Ikkalasi bir vaqtda: bitta trunk kabel, ikki VLAN. Kadrlarni teg ajratib turadi — keyingi qadamda ko'ramiz.",
+            packets: [
+              { path: ["a1", "sw1", "sw2", "a2"], label: "VLAN 10" },
+              { path: ["b1", "sw1", "sw2", "b2"], label: "VLAN 20", tone: "amber" },
+            ],
+          },
         ],
       },
     },
@@ -41,14 +63,68 @@ export const trunking: Lesson = {
       title: "802.1Q tegi",
       body: "Kadr trunk'ga chiqayotganda switch unga 4 baytli teg qo'shadi. Tegda kadr qaysi VLAN'ga tegishli ekani yoziladi. Narigi switch tegni o'qiydi va kadrni o'sha VLAN portiga, tegni olib tashlab, uzatadi.",
       visual: {
-        kind: "stack",
-        layers: [
-          { label: "Destination MAC", note: "6 bayt" },
-          { label: "Source MAC", note: "6 bayt" },
-          { label: "802.1Q tegi", note: "4 bayt · ichida 12 bitli VLAN ID", accent: true },
-          { label: "Type", note: "2 bayt" },
-          { label: "Ma'lumot", note: "46–1500 bayt" },
-          { label: "FCS", note: "4 bayt · xato tekshiruvi" },
+        kind: "encap",
+        frames: [
+          {
+            label: "Access portda",
+            caption: "Kompyuterdan kelgan oddiy kadr: tegsiz. Switch uning VLAN'ini port sozlamasidan biladi (VLAN 10).",
+            blocks: [
+              { id: "dst", text: "Manzil MAC", tone: "cyan", size: 1.3 },
+              { id: "src", text: "Manba MAC", tone: "cyan", size: 1.3 },
+              { id: "type", text: "Type", tone: "violet", size: 0.9 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 2 },
+              { id: "fcs", text: "FCS", tone: "blue", size: 0.9 },
+            ],
+          },
+          {
+            label: "Trunk'ga chiqishda",
+            caption: "Switch MAC manzillardan keyin 4 baytli 802.1Q tegini qo'shadi (VLAN 10) va FCS'ni qayta hisoblaydi.",
+            blocks: [
+              { id: "dst", text: "Manzil MAC", tone: "cyan", size: 1.3 },
+              { id: "src", text: "Manba MAC", tone: "cyan", size: 1.3 },
+              { id: "tag", text: "802.1Q · VLAN 10", tone: "amber", size: 1.4 },
+              { id: "type", text: "Type", tone: "violet", size: 0.9 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 2 },
+              { id: "fcs2", text: "FCS", tone: "blue", size: 0.9 },
+            ],
+          },
+          {
+            label: "Narigi switch'da",
+            caption: "SW2 tegni o'qiydi, olib tashlaydi va kadrni VLAN 10 dagi access portga oddiy kadr sifatida uzatadi.",
+            blocks: [
+              { id: "dst", text: "Manzil MAC", tone: "cyan", size: 1.3 },
+              { id: "src", text: "Manba MAC", tone: "cyan", size: 1.3 },
+              { id: "type", text: "Type", tone: "violet", size: 0.9 },
+              { id: "data", text: "Ma'lumot", tone: "green", size: 2 },
+              { id: "fcs3", text: "FCS", tone: "blue", size: 0.9 },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      type: "learn",
+      title: "Teg ichida nima bor",
+      body: "4 baytli tegning har bir maydoni o'z vazifasiga ega. Eng muhimi — 12 bitli VLAN ID: VLAN'lar soni aynan shu sababli 4094 bilan cheklangan.",
+      visual: {
+        kind: "header",
+        title: "802.1Q tegi — 32 bit",
+        rowBits: 32,
+        fields: [
+          {
+            name: "TPID",
+            bits: 16,
+            tone: "amber",
+            detail: "0x8100 — «bu kadrda VLAN tegi bor» belgisi. Oddiy kadrda shu joyda EtherType turadi.",
+          },
+          { name: "PCP", bits: 3, detail: "Ustuvorlik (CoS) 0–7. Ovoz kadrlari odatda 5 bilan belgilanadi." },
+          { name: "DEI", short: "D", bits: 1, detail: "Tiqilish bo'lsa, birinchi bo'lib tashlanishi mumkin bo'lgan kadr belgisi." },
+          {
+            name: "VLAN ID",
+            bits: 12,
+            tone: "cyan",
+            detail: "VLAN raqami. 12 bit = 4096 qiymat; 0 va 4095 zaxiraga olingan, shuning uchun VLAN'lar 1–4094.",
+          },
         ],
       },
     },
@@ -80,6 +156,36 @@ export const trunking: Lesson = {
         "Native VLAN'ni ishlatilmaydigan VLAN'ga o'zgartiring, masalan 99.",
         "Ikki switch'da ham bir xil qiymat qo'ying.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Native VLAN mismatch: tegsiz kadr boshqa VLAN'ga «sakrab» o'tadi",
+        nodes: [
+          { id: "sw1", label: "SW1", device: "switch", at: [0.5, 0], sub: "native 1" },
+          { id: "sw2", label: "SW2", device: "switch", at: [2.5, 0], sub: "native 99" },
+          { id: "pc1", label: "PC1", device: "pc", at: [0, 1], sub: "VLAN 1" },
+          { id: "pc2", label: "PC2", device: "pc", at: [3, 1], sub: "VLAN 99" },
+        ],
+        links: [
+          { a: "sw1", b: "sw2", medium: "trunk", label: "Trunk" },
+          { a: "sw1", b: "pc1" },
+          { a: "sw2", b: "pc2" },
+        ],
+        frames: [
+          {
+            caption: "SW1 uchun native — VLAN 1: shu VLAN kadrlari trunk'ga tegsiz chiqadi.",
+            packets: [{ path: ["pc1", "sw1", "sw2"], label: "tegsiz", tone: "amber" }],
+          },
+          {
+            caption: "SW2 esa tegsiz kadrni o'zining native VLAN'iga — 99 ga tushiradi. Kadr boshqa VLAN'ga o'tib ketdi: bu ham nosozlik, ham xavfsizlik teshigi.",
+            focus: ["sw2"],
+            packets: [{ path: ["sw2", "pc2"], label: "VLAN 99 ?!", tone: "red" }],
+          },
+          {
+            caption: "Yechim: ikkala tomonda native VLAN bir xil bo'lsin — masalan, ishlatilmaydigan VLAN 99.",
+            focus: ["sw1", "sw2"],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -143,6 +249,44 @@ export const trunking: Lesson = {
       title: "VTP: qulay, lekin xavfli",
       body: "VTP bitta switch'da yaratilgan VLAN'larni boshqalarga avtomatik tarqatadi. Muammo: tarmoqqa yuqoriroq revision raqamli eski switch ulansa, u butun tarmoqdagi VLAN ro'yxatini o'ziniki bilan almashtirib yuborishi mumkin. Ko'p kompaniyalar shuning uchun VTP'ni transparent rejimda ishlatadi yoki o'chiradi.",
       points: ["Server — VLAN yaratadi va tarqatadi.", "Client — qabul qiladi, o'zi yarata olmaydi.", "Transparent — tarqatishda qatnashmaydi, VLAN'larni lokal saqlaydi."],
+      visual: {
+        kind: "flow",
+        title: "Revision raqami katta eski switch butun tarmoqdagi VLAN'larni o'chiradi",
+        nodes: [
+          { id: "core", label: "VTP server", device: "switch", at: [1, 0], sub: "rev 12" },
+          { id: "sw1", label: "Client", device: "switch", at: [0, 1] },
+          { id: "old", label: "Eski switch", device: "switch", at: [1, 1], sub: "rev 15" },
+          { id: "sw2", label: "Client", device: "switch", at: [2, 1] },
+        ],
+        links: [
+          { a: "core", b: "sw1", medium: "trunk" },
+          { a: "core", b: "sw2", medium: "trunk" },
+          { a: "core", b: "old", medium: "trunk" },
+        ],
+        frames: [
+          {
+            caption: "Server VLAN ro'yxatini klientlarga tarqatadi. Hammasi joyida.",
+            packets: [
+              { path: ["core", "sw1"], label: "rev 12", tone: "green" },
+              { path: ["core", "sw2"], label: "rev 12", tone: "green" },
+            ],
+            table: { title: "Har switch'dagi VLAN'lar", rows: ["1, 10, 20, 30"] },
+          },
+          {
+            caption: "Laboratoriyadan eski switch keltirib ulandi: unda faqat VLAN 1, lekin revision 15 — kattaroq.",
+            packets: [{ path: ["old", "core"], label: "rev 15", tone: "red" }],
+            table: { title: "Har switch'dagi VLAN'lar", rows: ["1, 10, 20, 30"] },
+          },
+          {
+            caption: "Hamma switch «yangiroq» ro'yxatni qabul qiladi: VLAN 10, 20, 30 o'chdi — butun ofis tarmoqsiz qoldi.",
+            packets: [
+              { path: ["core", "sw1"], label: "rev 15", tone: "red" },
+              { path: ["core", "sw2"], label: "rev 15", tone: "red" },
+            ],
+            table: { title: "Har switch'dagi VLAN'lar", rows: ["faqat 1"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",

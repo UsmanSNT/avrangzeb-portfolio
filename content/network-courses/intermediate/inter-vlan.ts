@@ -31,23 +31,57 @@ export const interVlan: Lesson = {
         "Router-on-a-stick — bitta trunk kabel va har VLAN uchun subinterfeys.",
         "L3 switch — switch'ning o'zi marshrutlaydi (SVI). Korxonalarda standart.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Alohida portlar", device: "router" },
+          { title: "Router-on-a-stick", device: "router" },
+          { title: "L3 switch", device: "l3switch" },
+        ],
+        rows: [
+          { label: "Kabellar", values: ["Har VLAN — alohida kabel va port", "Bitta trunk kabel", "Kabel shart emas: hammasi switch ichida"] },
+          { label: "Masshtab", values: ["2–3 VLAN'gacha", "O'nlab VLAN, lekin trunk tor joy", "Yuzlab VLAN"] },
+          { label: "Tezlik", values: ["Yaxshi", "Bitta kanal tezligi bilan cheklangan", "Eng yuqori (apparat darajasida)"] },
+          { label: "Qayerda", values: ["Laboratoriya, juda kichik ofis", "Kichik ofis, filial", "Korxona tarmoqlari"] },
+        ],
+      },
     },
     {
       type: "learn",
       title: "Router-on-a-stick",
       body: "Switch va router orasida bitta trunk kabel bor. Router fizik portini mantiqiy subinterfeyslarga bo'ladi: Gi0/0.10 — VLAN 10 uchun, Gi0/0.20 — VLAN 20 uchun. Har subinterfeys IP'si — o'sha VLAN'ning default gateway'i.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Router-on-a-stick: VLAN 10 dan VLAN 20 ga paket bitta trunk orqali ikki marta o'tadi",
         nodes: [
-          { id: "r1", label: "R1 · Gi0/0.10 / .20", icon: "router" },
-          { id: "sw", label: "SW1 (trunk)", icon: "switch" },
-          { id: "a", label: "PC1 · VLAN 10", icon: "host" },
-          { id: "b", label: "PC3 · VLAN 20", icon: "host" },
+          { id: "r1", label: "R1", device: "router", at: [1, 0], sub: "Gi0/0.10 · Gi0/0.20" },
+          { id: "sw", label: "SW1", device: "switch", at: [1, 1] },
+          { id: "a", label: "PC1", device: "pc", at: [0, 2], sub: "VLAN 10" },
+          { id: "b", label: "PC3", device: "pc", at: [2, 2], sub: "VLAN 20" },
         ],
         links: [
-          ["r1", "sw"],
-          ["sw", "a"],
-          ["sw", "b"],
+          { a: "r1", b: "sw", medium: "trunk" },
+          { a: "sw", b: "a" },
+          { a: "sw", b: "b" },
+        ],
+        frames: [
+          {
+            caption: "PC1 (VLAN 10) PC3 ga yozmoqda. PC3 boshqa subnetda, shuning uchun kadr gateway'ga — 192.168.10.1 ga ketadi.",
+            packets: [{ path: ["a", "sw"], label: "→ gateway" }],
+          },
+          {
+            caption: "Switch kadrni trunk orqali VLAN 10 tegi bilan yuboradi: u routerda Gi0/0.10 subinterfeysiga tushadi.",
+            packets: [{ path: ["sw", "r1"], label: "teg 10" }],
+          },
+          {
+            caption: "Router marshrutlaydi va paketni Gi0/0.20 orqali — endi VLAN 20 tegi bilan — o'sha kabeldan qaytaradi.",
+            focus: ["r1"],
+            packets: [{ path: ["r1", "sw"], label: "teg 20", tone: "amber" }],
+          },
+          {
+            caption: "Switch tegni olib, kadrni PC3 ga beradi. Bitta kabel ikki yo'nalishda ishladi — trafik ko'paysa, u tor joyga aylanadi.",
+            packets: [{ path: ["sw", "b"], label: "VLAN 20", tone: "amber" }],
+          },
         ],
       },
     },
@@ -128,6 +162,30 @@ export const interVlan: Lesson = {
         "SW-L3(config-if)# ip address 192.168.10.1 255.255.255.0",
         "SW-L3(config-if)# no shutdown",
       ],
+      visual: {
+        kind: "flow",
+        title: "L3 switch VLAN'lararo marshrutlashni o'zi bajaradi",
+        nodes: [
+          { id: "l3", label: "L3 switch", device: "l3switch", at: [1, 0], sub: "SVI: Vlan10, Vlan20" },
+          { id: "a", label: "PC1", device: "pc", at: [0, 1], sub: "VLAN 10" },
+          { id: "b", label: "PC3", device: "pc", at: [2, 1], sub: "VLAN 20" },
+        ],
+        links: [
+          { a: "l3", b: "a" },
+          { a: "l3", b: "b" },
+        ],
+        frames: [
+          {
+            caption: "PC1 kadrni gateway'ga yuboradi — gateway endi switch'ning o'zidagi virtual interfeys (SVI Vlan10).",
+            packets: [{ path: ["a", "l3"], label: "→ Vlan10" }],
+          },
+          {
+            caption: "Switch paketni apparat darajasida marshrutlaydi va to'g'ridan-to'g'ri VLAN 20 portiga chiqaradi. Trunk kabelga chiqish shart emas.",
+            focus: ["l3"],
+            packets: [{ path: ["l3", "b"], label: "VLAN 20", tone: "amber" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

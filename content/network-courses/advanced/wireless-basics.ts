@@ -37,6 +37,20 @@ export const wirelessBasics: Lesson = {
         "5 GHz — kanallar ko'p, tezroq, lekin masofa qisqaroq.",
         "6 GHz (Wi-Fi 6E/7) — eng toza va keng, faqat yangi qurilmalarda.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "2,4 GHz", tone: "amber" },
+          { title: "5 GHz", tone: "cyan" },
+          { title: "6 GHz", tone: "green" },
+        ],
+        rows: [
+          { label: "Masofa", values: ["Eng uzoq, devorlardan yaxshi o'tadi", "O'rtacha", "Eng qisqa"] },
+          { label: "Kesishmaydigan kanallar", values: ["Atigi 3 ta (1, 6, 11)", "Ko'p", "Juda ko'p, keng kanallar"] },
+          { label: "Shovqin", values: ["Ko'p: mikroto'lqinli pech, Bluetooth", "Kamroq", "Eng toza"] },
+          { label: "Qurilmalar", values: ["Hammasi, eski qurilmalar ham", "Deyarli hammasi", "Faqat Wi-Fi 6E/7"] },
+        ],
+      },
     },
     {
       type: "learn",
@@ -65,6 +79,20 @@ export const wirelessBasics: Lesson = {
         "WPA3-Personal — SAE: parolni taxmin qilish hujumlariga chidamliroq.",
         "WPA2/WPA3-Enterprise — har xodimga alohida login (802.1X + RADIUS server).",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Open / WEP", tone: "red" },
+          { title: "WPA2-Personal", tone: "amber" },
+          { title: "WPA3-Personal", tone: "cyan" },
+          { title: "Enterprise", tone: "green" },
+        ],
+        rows: [
+          { label: "Kirish", values: ["Parolsiz yoki buzilgan shifr", "Umumiy parol (PSK)", "Umumiy parol (SAE)", "Har xodimga alohida login"] },
+          { label: "Himoya", values: ["Yo'q — ishlatilmaydi", "AES; zaif parolni taxmin qilish mumkin", "Taxmin hujumlariga chidamli", "802.1X + RADIUS, eng kuchli"] },
+          { label: "Qayerda", values: ["Hech qayerda", "Uy, kichik ofis", "Yangi uy va ofis qurilmalari", "Korxona"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -83,6 +111,39 @@ export const wirelessBasics: Lesson = {
         "Bulutdan boshqariladigan (masalan, Meraki) — boshqaruv internet orqali.",
         "Roaming — foydalanuvchi AP'dan AP'ga uzilmasdan o'tadi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Kontroller (WLC) va lightweight AP'lar; foydalanuvchi AP'dan AP'ga o'tadi",
+        nodes: [
+          { id: "wlc", label: "WLC", device: "server", at: [1, 0] },
+          { id: "ap1", label: "AP-1", device: "ap", at: [0, 1] },
+          { id: "ap2", label: "AP-2", device: "ap", at: [2, 1] },
+          { id: "phone", label: "Telefon", device: "phone", at: [1, 2] },
+        ],
+        links: [
+          { a: "wlc", b: "ap1", medium: "tunnel", label: "CAPWAP" },
+          { a: "wlc", b: "ap2", medium: "tunnel", label: "CAPWAP" },
+          { a: "phone", b: "ap1", medium: "wireless" },
+          { a: "phone", b: "ap2", medium: "wireless" },
+        ],
+        frames: [
+          {
+            caption: "AP'lar CAPWAP tunneli orqali kontrollerga bog'langan: SSID, xavfsizlik va kanal sozlamalari bitta joydan tarqatiladi.",
+            packets: [
+              { path: ["wlc", "ap1"], label: "Sozlama", tone: "violet" },
+              { path: ["wlc", "ap2"], label: "Sozlama", tone: "violet" },
+            ],
+          },
+          {
+            caption: "Telefon AP-1 ga ulangan: uning trafigi AP-1 dan tunnel orqali kontrollerga boradi.",
+            packets: [{ path: ["phone", "ap1", "wlc"], label: "Trafik" }],
+          },
+          {
+            caption: "Foydalanuvchi yurib, AP-2 qamroviga o'tdi. Roaming: ulanish uzilmaydi, qo'ng'iroq davom etadi.",
+            packets: [{ path: ["phone", "ap2", "wlc"], label: "Trafik", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -96,6 +157,15 @@ export const wirelessBasics: Lesson = {
       title: "Signal darajasi (dBm)",
       body: "Signal kuchi manfiy dBm bilan o'lchanadi: 0 ga qanchalik yaqin bo'lsa, shunchalik kuchli. Devorlar, beton, mikroto'lqinli pech va Bluetooth signalni zaiflashtiradi.",
       points: ["−30 dBm — juda kuchli (AP yonida).", "−67 dBm — ovoz va video uchun tavsiya etilgan chegara.", "−70 dBm — oddiy ishlash uchun yetarli.", "−80 dBm — beqaror, deyarli ishlamaydi."],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "−30 dBm", duration: "juda kuchli", tone: "green", note: "AP yonida. Bundan kuchliroq signal amalda bo'lmaydi." },
+          { label: "−67 dBm", duration: "ovoz va video chegarasi", tone: "cyan", note: "Wi-Fi qo'ng'iroqlar va video uchun tavsiya etilgan eng past daraja." },
+          { label: "−70 dBm", duration: "oddiy ish", tone: "amber", note: "Veb, pochta uchun yetarli, lekin real vaqt ilovalari sezilarli yomonlashadi." },
+          { label: "−80 dBm", duration: "beqaror", tone: "red", note: "Ulanish uzilib-uzilib ishlaydi. AP qo'shish yoki joyini o'zgartirish kerak." },
+        ],
+      },
     },
     {
       type: "input",

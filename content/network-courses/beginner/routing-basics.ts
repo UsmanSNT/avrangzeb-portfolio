@@ -22,15 +22,34 @@ export const routingBasics: Lesson = {
       title: "Gateway — chiqish eshigi",
       body: "Host o'z tarmog'idan tashqariga (masalan, internetga) paket yuborishi kerak bo'lsa, u paketni routerga beradi. Hostning shu routerga ko'rsatadigan manzili default gateway deyiladi.",
       visual: {
-        kind: "topology",
+        kind: "flow",
+        title: "Host internetga chiqish uchun paketni default gateway'ga beradi",
         nodes: [
-          { id: "pc", label: "Host 192.168.1.10", icon: "host" },
-          { id: "r", label: "Gateway 192.168.1.1", icon: "router" },
-          { id: "net", label: "Internet", icon: "cloud" },
+          { id: "pc", label: "Host", device: "pc", at: [0, 0], sub: "192.168.1.10" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "r", label: "Gateway", device: "router", at: [2, 0], sub: "192.168.1.1" },
+          { id: "net", label: "Internet", device: "cloud", at: [3, 0] },
         ],
         links: [
-          ["pc", "r"],
-          ["r", "net"],
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "r" },
+          { a: "r", b: "net" },
+        ],
+        zones: [{ label: "192.168.1.0/24", tone: "cyan", from: [0, 0], to: [1, 0] }],
+        frames: [
+          {
+            caption: "Host 8.8.8.8 ga murojaat qilmoqchi. Bu manzil o'z tarmog'idan (192.168.1.0/24) tashqarida.",
+            focus: ["pc"],
+          },
+          {
+            caption: "Shuning uchun host paketni o'z tarmog'idagi «chiqish eshigi» — default gateway'ga (192.168.1.1) beradi.",
+            packets: [{ path: ["pc", "sw", "r"], label: "→ 8.8.8.8" }],
+          },
+          {
+            caption: "Router yo'lni biladi va paketni internetga uzatadi. Gateway noto'g'ri yozilsa, host faqat o'z tarmog'i bilan gaplasha oladi.",
+            focus: ["r"],
+            packets: [{ path: ["r", "net"], label: "→ 8.8.8.8", tone: "violet" }],
+          },
         ],
       },
     },
@@ -42,6 +61,33 @@ export const routingBasics: Lesson = {
         "Nishon o'z subnetida → to'g'ridan-to'g'ri yuboradi (ARP orqali).",
         "Nishon o'z subnetida emas → paketni default gateway'ga beradi.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Nishon o'z subnetida bo'lsa — to'g'ridan-to'g'ri, bo'lmasa — gateway orqali",
+        nodes: [
+          { id: "pc", label: "Host", device: "pc", at: [0, 0], sub: "192.168.1.10/24" },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "r", label: "Gateway", device: "router", at: [2, 0] },
+          { id: "srv", label: "Server", device: "server", at: [3, 0], sub: "10.0.5.20" },
+          { id: "prn", label: "Printer", device: "printer", at: [1, 1], sub: "192.168.1.50" },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "prn" },
+          { a: "sw", b: "r" },
+          { a: "r", b: "srv" },
+        ],
+        frames: [
+          {
+            caption: "Printer 192.168.1.50: host maskasi bilan solishtiradi — tarmoq qismi bir xil (192.168.1). Paket to'g'ridan-to'g'ri printerga ketadi.",
+            packets: [{ path: ["pc", "sw", "prn"], label: "Lokal" }],
+          },
+          {
+            caption: "Server 10.0.5.20: tarmoq qismi boshqa. Host paketni gateway'ga beradi, u esa serverga yetkazadi.",
+            packets: [{ path: ["pc", "sw", "r", "srv"], label: "Tashqi", tone: "violet" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -105,6 +151,50 @@ export const routingBasics: Lesson = {
         "",
         "10.1.1.5   → /8, /16, /24 mos → eng uzuni /24 → C",
       ],
+      visual: {
+        kind: "flow",
+        title: "10.1.1.5 uchun router eng uzun prefiksli yozuvni tanlaydi",
+        nodes: [
+          { id: "r", label: "Router", device: "router", at: [1.5, 0] },
+          { id: "a", label: "A", device: "router", at: [0, 1], sub: "10.0.0.0/8" },
+          { id: "b", label: "B", device: "router", at: [1, 1], sub: "10.1.0.0/16" },
+          { id: "c", label: "C", device: "router", at: [2, 1], sub: "10.1.1.0/24" },
+          { id: "d", label: "D", device: "cloud", at: [3, 1], sub: "0.0.0.0/0" },
+        ],
+        links: [
+          { a: "r", b: "a" },
+          { a: "r", b: "b" },
+          { a: "r", b: "c" },
+          { a: "r", b: "d" },
+        ],
+        frames: [
+          {
+            caption: "Paket 10.1.1.5 ga ketyapti. Router jadvaldagi har yozuvni tekshiradi.",
+            focus: ["r"],
+            table: {
+              title: "Mos keladigan yozuvlar",
+              rows: ["10.0.0.0/8 → A  (mos, 8 bit)", "10.1.0.0/16 → B  (mos, 16 bit)", "10.1.1.0/24 → C  (mos, 24 bit)", "0.0.0.0/0 → D  (har doim mos, 0 bit)"],
+            },
+          },
+          {
+            caption: "To'rttasi ham mos, lekin eng aniq — eng uzun prefiks /24. Paket C ga ketadi.",
+            focus: ["c"],
+            packets: [{ path: ["r", "c"], label: "10.1.1.5", tone: "green" }],
+            table: {
+              title: "Mos keladigan yozuvlar",
+              rows: ["10.0.0.0/8 → A  (mos, 8 bit)", "10.1.0.0/16 → B  (mos, 16 bit)", "10.1.1.0/24 → C  ✓ eng uzun", "0.0.0.0/0 → D  (har doim mos, 0 bit)"],
+            },
+          },
+          {
+            caption: "10.1.9.9 uchun esa /24 mos emas: eng uzun mos keladigan /16 → B.",
+            packets: [{ path: ["r", "b"], label: "10.1.9.9", tone: "violet" }],
+          },
+          {
+            caption: "172.16.0.1 uchun hech biri mos emas — default route (0.0.0.0/0) ishlaydi va paket D ga ketadi.",
+            packets: [{ path: ["r", "d"], label: "172.16.0.1", tone: "amber" }],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -131,6 +221,38 @@ export const routingBasics: Lesson = {
       type: "learn",
       title: "NAT: bitta ommaviy manzil",
       body: "Uy routeringiz ichki (private) manzillarni internetga chiqishda bitta ommaviy (public) manzilga almashtiradi. Bu jarayon NAT deyiladi.",
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "Uy ichida",
+            caption: "Noutbuk paketi: manba — private manzil 192.168.1.10, manzil — sayt serveri.",
+            blocks: [
+              { id: "src", text: "Manba: 192.168.1.10", tone: "green", size: 2 },
+              { id: "dst", text: "Manzil: 93.184.216.34", tone: "cyan", size: 2 },
+              { id: "data", text: "Ma'lumot", tone: "muted", size: 1.4 },
+            ],
+          },
+          {
+            label: "Routerdan keyin",
+            caption: "Router faqat manba manzilni o'zining ommaviy manziliga almashtirdi va buni NAT jadvaliga yozib qo'ydi.",
+            blocks: [
+              { id: "src2", text: "Manba: 213.230.64.7", tone: "violet", size: 2 },
+              { id: "dst", text: "Manzil: 93.184.216.34", tone: "cyan", size: 2 },
+              { id: "data", text: "Ma'lumot", tone: "muted", size: 1.4 },
+            ],
+          },
+          {
+            label: "Javob qaytganda",
+            caption: "Javob 213.230.64.7 ga keladi. Router jadvalga qarab manzilni yana 192.168.1.10 ga almashtiradi va noutbukka beradi.",
+            blocks: [
+              { id: "src3", text: "Manba: 93.184.216.34", tone: "cyan", size: 2 },
+              { id: "dst3", text: "Manzil: 192.168.1.10", tone: "green", size: 2 },
+              { id: "data", text: "Javob", tone: "muted", size: 1.4 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "type",

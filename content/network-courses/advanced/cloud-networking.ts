@@ -36,6 +36,26 @@ export const cloudNetworking: Lesson = {
         "public-a 10.50.1.0/24 va public-b 10.50.2.0/24 — yuklama muvozanatlagich, NAT Gateway.",
         "private-a 10.50.11.0/24 va private-b 10.50.12.0/24 — ilova va ma'lumotlar bazasi serverlari.",
       ],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "VPC · 10.50.0.0/16",
+            caption: "Butun VPC — bitta katta private blok.",
+            blocks: [{ id: "vpc", text: "10.50.0.0/16", tone: "violet" }],
+          },
+          {
+            label: "Subnetlar · ikki AZ",
+            caption: "Blok subnetlarga bo'linadi: public va private, har biri ikki AZ'da — bitta ma'lumotlar markazi ishdan chiqsa, ikkinchisi ishlaydi.",
+            blocks: [
+              { id: "pa", text: "public-a .1.0/24", tone: "cyan" },
+              { id: "pb", text: "public-b .2.0/24", tone: "cyan" },
+              { id: "va", text: "private-a .11.0/24", tone: "green" },
+              { id: "vb", text: "private-b .12.0/24", tone: "green" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -53,6 +73,23 @@ export const cloudNetworking: Lesson = {
       type: "learn",
       title: "Bulut zaxiralagan manzillar",
       body: "AWS har subnetda 5 ta manzilni o'zi uchun saqlaydi: tarmoq manzili, keyingi uchtasi (VPC router'i, DNS va kelajak uchun) hamda oxirgi manzil. Demak /24 subnetda serverlar uchun 256 − 5 = 251 manzil qoladi.",
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "10.50.1.0/24 · AWS",
+            caption: "Birinchi to'rtta va oxirgi manzil AWS'niki: tarmoq, VPC router (.1), DNS (.2), zaxira (.3) va .255. Serverlarga 251 ta qoladi.",
+            blocks: [
+              { id: "n0", text: ".0", tone: "muted", size: 0.7 },
+              { id: "n1", text: ".1 router", tone: "amber", size: 1.1 },
+              { id: "n2", text: ".2 DNS", tone: "amber", size: 1.1 },
+              { id: "n3", text: ".3", tone: "amber", size: 0.7 },
+              { id: "hosts", text: ".4 – .254 · 251 server", tone: "green", size: 4 },
+              { id: "n255", text: ".255", tone: "muted", size: 0.8 },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "input",
@@ -71,6 +108,48 @@ export const cloudNetworking: Lesson = {
         "NAT Gateway — public subnetda turadi. Private subnetdagi serverlar u orqali internetga chiqadi (yangilanishlar uchun), lekin tashqaridan ularga ulanib bo'lmaydi — bu 2-bosqichdagi PAT'ning bulutdagi ko'rinishi.",
         "NAT Gateway soatbay va trafik uchun pullik — laboratoriyada ehtiyot bo'ling.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Public subnet IGW orqali, private subnet esa NAT Gateway orqali chiqadi",
+        cols: 4,
+        nodes: [
+          { id: "igw", label: "Internet Gateway", device: "cloud", at: [1.5, 0] },
+          { id: "lb", label: "Load balancer", device: "router", at: [2.5, 1], sub: "public-b" },
+          { id: "nat", label: "NAT Gateway", device: "router", at: [0.5, 1], sub: "public-a" },
+          { id: "app1", label: "App a", device: "server", at: [0.5, 2], sub: "10.50.11.10" },
+          { id: "app2", label: "App b", device: "server", at: [2.5, 2], sub: "10.50.12.10" },
+        ],
+        links: [
+          { a: "igw", b: "nat" },
+          { a: "igw", b: "lb" },
+          { a: "nat", b: "app1" },
+          { a: "lb", b: "app1" },
+          { a: "lb", b: "app2" },
+        ],
+        zones: [
+          { label: "AZ a", tone: "cyan", from: [0, 1], to: [1, 2] },
+          { label: "AZ b", tone: "green", from: [2, 1], to: [3, 2] },
+        ],
+        frames: [
+          {
+            caption: "Mijozlar IGW orqali public subnetdagi load balancer'ga keladi; u so'rovlarni ikki AZ'dagi serverlarga taqsimlaydi.",
+            packets: [
+              { path: ["igw", "lb", "app1"], label: "HTTPS" },
+              { path: ["igw", "lb", "app2"], label: "HTTPS" },
+            ],
+          },
+          {
+            caption: "Private serverga yangilanish kerak: u NAT Gateway orqali internetga chiqadi (PAT'ning bulutdagi ko'rinishi).",
+            packets: [{ path: ["app1", "nat", "igw"], label: "apt update", tone: "violet" }],
+            table: { title: "private jadval", rows: ["10.50.0.0/16  local", "0.0.0.0/0     nat-0c2d"] },
+          },
+          {
+            caption: "Tashqaridan private serverga to'g'ridan-to'g'ri ulanib bo'lmaydi — NAT Gateway faqat ichkaridan boshlangan ulanishlarni o'tkazadi.",
+            packets: [{ path: ["igw", "nat"], label: "→ 10.50.11.10", tone: "red", drop: true }],
+            table: { title: "private jadval", rows: ["10.50.0.0/16  local", "0.0.0.0/0     nat-0c2d"] },
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -112,6 +191,19 @@ export const cloudNetworking: Lesson = {
         "SG manba sifatida boshqa SG'ni ko'rsata oladi: «faqat app-sg dagi serverlardan 5432-port» — IP manzillarsiz qoida.",
         "Amalda asosiy himoya — SG'lar; NACL qo'shimcha qo'pol filtr sifatida.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Security Group", tone: "green" },
+          { title: "NACL", tone: "amber" },
+        ],
+        rows: [
+          { label: "Daraja", values: ["Server tarmoq interfeysi", "Butun subnet"] },
+          { label: "Holat", values: ["Stateful: javob avtomatik o'tadi", "Stateless: javob uchun ham qoida kerak"] },
+          { label: "Qoidalar", values: ["Faqat allow", "Allow va deny, raqam tartibida"] },
+          { label: "Amalda", values: ["Asosiy himoya", "Qo'shimcha qo'pol filtr"] },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -147,6 +239,19 @@ export const cloudNetworking: Lesson = {
         "VPC peering yoki Transit Gateway — VPC'larni o'zaro bog'lash; VPC'lar ko'p bo'lsa, markaziy Transit Gateway.",
         "Hamma usulda bitta shart: manzil bloklari kesishmasligi kerak.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "Site-to-site VPN", tone: "cyan" },
+          { title: "Direct Connect", tone: "violet" },
+          { title: "Peering / TGW", tone: "green" },
+        ],
+        rows: [
+          { label: "Nimani bog'laydi", values: ["Ofis ↔ VPC, internet orqali", "Ofis ↔ VPC, ajratilgan kanal", "VPC ↔ VPC"] },
+          { label: "Afzalligi", values: ["Bir kunda sozlanadi", "Barqaror va tez", "VPC'lar ko'p bo'lsa — markaziy TGW"] },
+          { label: "Kamchiligi", values: ["Internet sifatiga bog'liq", "Qimmat, ulanishi haftalab", "Manzil bloklari kesishmasligi shart"] },
+        ],
+      },
     },
     {
       type: "cli",

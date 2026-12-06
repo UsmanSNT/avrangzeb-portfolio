@@ -21,6 +21,7 @@ export const subnetCidr: Lesson = {
       type: "learn",
       title: "Mask nima uchun kerak?",
       body: "IP manzil ikki qismdan iborat: tarmoq (ko'cha nomi) va host (uy raqami). Subnet mask manzilning qayerda tugab, qayerda boshlanishini aytadi.",
+      visual: { kind: "bits", address: "192.168.10.25", prefix: 24 },
     },
     {
       type: "learn",
@@ -81,6 +82,7 @@ export const subnetCidr: Lesson = {
         "Broadcast      : 172.16.5.191",
         "Hostlar soni   : 62",
       ],
+      visual: { kind: "bits", address: "172.16.5.130", prefix: 26 },
     },
     {
       type: "input",
@@ -103,6 +105,48 @@ export const subnetCidr: Lesson = {
       title: "Tarmoqni teng bo'laklarga bo'lish",
       body: "Ko'p uchraydigan vazifa: bitta blokni N ta teng subnetga bo'lish. Har qo'shimcha bit subnetlar sonini 2 baravar oshiradi va hostlarni 2 baravar kamaytiradi.",
       terminal: ["/24 ni 2 ga  → /25 (har birida 126 host)", "/24 ni 4 ga  → /26 (62 host)", "/24 ni 8 ga  → /27 (30 host)", "/24 ni 16 ga → /28 (14 host)"],
+      visual: {
+        kind: "encap",
+        frames: [
+          {
+            label: "/24 · 1 ta tarmoq",
+            caption: "Butun blok: 256 manzil, 254 host.",
+            blocks: [{ id: "24-0", text: ".0 – .255", tone: "cyan" }],
+          },
+          {
+            label: "/25 · 2 ta subnet",
+            caption: "Maskaga 1 bit qo'shdik: 2 subnet, har birida 126 host. Qadam — 128.",
+            blocks: [
+              { id: "25-0", text: ".0 – .127", tone: "cyan" },
+              { id: "25-1", text: ".128 – .255", tone: "green" },
+            ],
+          },
+          {
+            label: "/26 · 4 ta subnet",
+            caption: "Yana 1 bit: 4 subnet, 62 hostdan. Qadam — 64.",
+            blocks: [
+              { id: "26-0", text: ".0", tone: "cyan" },
+              { id: "26-1", text: ".64", tone: "green" },
+              { id: "26-2", text: ".128", tone: "cyan" },
+              { id: "26-3", text: ".192", tone: "green" },
+            ],
+          },
+          {
+            label: "/27 · 8 ta subnet",
+            caption: "Yana 1 bit: 8 subnet, 30 hostdan. Qadam — 32. Shu tarzda /28 — 16 subnet, 14 hostdan.",
+            blocks: [
+              { id: "27-0", text: ".0", tone: "cyan" },
+              { id: "27-1", text: ".32", tone: "green" },
+              { id: "27-2", text: ".64", tone: "cyan" },
+              { id: "27-3", text: ".96", tone: "green" },
+              { id: "27-4", text: ".128", tone: "cyan" },
+              { id: "27-5", text: ".160", tone: "green" },
+              { id: "27-6", text: ".192", tone: "cyan" },
+              { id: "27-7", text: ".224", tone: "green" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "input",

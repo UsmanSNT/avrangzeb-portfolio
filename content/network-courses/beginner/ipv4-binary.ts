@@ -21,6 +21,31 @@ export const ipv4Binary: Lesson = {
       type: "learn",
       title: "IP manzil — qurilmaning manzili",
       body: "Uyingizga pochta kelishi uchun manzil kerak. Tarmoqda ham shunday: har bir qurilmaning o'z IP manzili bor. Masalan: 192.168.1.10.",
+      visual: {
+        kind: "flow",
+        title: "Kichik tarmoqda har qurilmaning o'z IP manzili bor",
+        nodes: [
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 1], sub: "192.168.1.10" },
+          { id: "lap", label: "Noutbuk", device: "laptop", at: [1, 1], sub: "192.168.1.11" },
+          { id: "prn", label: "Printer", device: "printer", at: [2, 1], sub: "192.168.1.12" },
+        ],
+        links: [
+          { a: "sw", b: "pc" },
+          { a: "sw", b: "lap" },
+          { a: "sw", b: "prn" },
+        ],
+        frames: [
+          {
+            caption: "Kompyuter printerga hujjat yuboryapti. Paketda qabul qiluvchi manzili yozilgan: 192.168.1.12.",
+            packets: [{ path: ["pc", "sw", "prn"], label: "Hujjat" }],
+          },
+          {
+            caption: "Printer javobni paketdagi manba manziliga — 192.168.1.10 ga qaytaradi. Noutbuk bu suhbatga aralashmaydi.",
+            packets: [{ path: ["prn", "sw", "pc"], label: "Tayyor", tone: "green" }],
+          },
+        ],
+      },
     },
     {
       type: "learn",
@@ -71,6 +96,50 @@ export const ipv4Binary: Lesson = {
       title: "Private manzillar",
       body: "Ba'zi diapazonlar internetda marshrutlanmaydi, ular uy va ofis tarmoqlari uchun ajratilgan. Router ularni NAT orqali bitta ommaviy manzilga aylantiradi.",
       points: ["10.0.0.0/8", "172.16.0.0/12 (172.16.x.x — 172.31.x.x)", "192.168.0.0/16"],
+      visual: {
+        kind: "flow",
+        title: "Uy tarmog'idagi private manzillar NAT orqali bitta ommaviy manzilga almashadi",
+        nodes: [
+          { id: "lap", label: "Noutbuk", device: "laptop", at: [0, 0], sub: "192.168.1.10" },
+          { id: "phone", label: "Telefon", device: "phone", at: [0, 1], sub: "192.168.1.11" },
+          { id: "rt", label: "Uy routeri", device: "homerouter", at: [1, 0.5] },
+          { id: "net", label: "Internet", device: "cloud", at: [2, 0.5], sub: "213.230.64.7" },
+        ],
+        links: [
+          { a: "lap", b: "rt", medium: "wireless" },
+          { a: "phone", b: "rt", medium: "wireless" },
+          { a: "rt", b: "net" },
+        ],
+        zones: [
+          { label: "Uy · private", tone: "green", from: [0, 0], to: [1, 1] },
+          { label: "Public", tone: "violet", from: [2, 0], to: [2, 1] },
+        ],
+        frames: [
+          {
+            caption: "Uydagi qurilmalarda private manzil: 192.168.x.x. Bunday manzil bilan internetda yurib bo'lmaydi.",
+            packets: [{ path: ["lap", "rt"], label: ".1.10 →" }],
+          },
+          {
+            caption: "Router NAT qiladi: manba manzilni o'zining ommaviy manziliga (213.230.64.7) almashtirib, paketni internetga chiqaradi.",
+            focus: ["rt"],
+            packets: [{ path: ["rt", "net"], label: "213.230.64.7 →", tone: "violet" }],
+            table: { title: "Routerdagi NAT jadvali", rows: ["192.168.1.10:51514 ⇄ 213.230.64.7:51514"] },
+          },
+          {
+            caption: "Javob ommaviy manzilga keladi. Router jadvalga qarab uni noutbukka qaytaradi.",
+            packets: [{ path: ["net", "rt", "lap"], label: "Javob", tone: "green" }],
+            table: { title: "Routerdagi NAT jadvali", rows: ["192.168.1.10:51514 ⇄ 213.230.64.7:51514"] },
+          },
+          {
+            caption: "Telefon ham o'sha bitta ommaviy manzildan chiqadi: butun uy internetga bitta manzil bilan ko'rinadi.",
+            packets: [{ path: ["phone", "rt", "net"], label: ".1.11 →" }],
+            table: {
+              title: "Routerdagi NAT jadvali",
+              rows: ["192.168.1.10:51514 ⇄ 213.230.64.7:51514", "192.168.1.11:50022 ⇄ 213.230.64.7:50022"],
+            },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -87,6 +156,37 @@ export const ipv4Binary: Lesson = {
         "127.0.0.1 — loopback, kompyuterning o'zi.",
         "169.254.x.x — APIPA: DHCP serverdan manzil olinmaganda kompyuter o'ziga bergan manzil.",
       ],
+      visual: {
+        kind: "flow",
+        title: "DHCP javob bermasa, kompyuter o'ziga 169.254.x.x manzil beradi",
+        nodes: [
+          { id: "pc", label: "Kompyuter", device: "pc", at: [0, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1, 0] },
+          { id: "rt", label: "Router (DHCP)", device: "router", at: [2, 0] },
+        ],
+        links: [
+          { a: "pc", b: "sw" },
+          { a: "sw", b: "rt" },
+        ],
+        blocked: [["sw", "rt"]],
+        frames: [
+          {
+            caption: "Kompyuter yoqildi va DHCP serverdan manzil so'rayapti. Lekin switch va router orasidagi kabel uzilgan.",
+            packets: [{ path: ["pc", "sw", "rt"], label: "DHCP?", tone: "amber", drop: true }],
+            table: { title: "ipconfig", rows: ["IPv4: (hali yo'q)"] },
+          },
+          {
+            caption: "Kompyuter yana bir necha marta urinadi — javob yo'q.",
+            packets: [{ path: ["pc", "sw", "rt"], label: "DHCP?", tone: "amber", drop: true }],
+            table: { title: "ipconfig", rows: ["IPv4: (hali yo'q)"] },
+          },
+          {
+            caption: "Windows o'ziga APIPA manzil beradi: 169.254.x.x. Gateway yo'q, internet ham yo'q. Bu manzilni ko'rsangiz — DHCP muammosini qidiring.",
+            focus: ["pc"],
+            table: { title: "ipconfig", rows: ["IPv4: 169.254.37.112", "Mask: 255.255.0.0", "Gateway: (bo'sh)"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -110,6 +210,47 @@ export const ipv4Binary: Lesson = {
         "Multicast — obuna bo'lgan guruhga: 224.0.0.0/4 diapazoni (masalan, OSPF 224.0.0.5 dan foydalanadi).",
         "0.0.0.0 — «manzil hali yo'q» (DHCP Discover manbasi) yoki marshrutlarda «hamma tarmoqlar».",
       ],
+      visual: {
+        kind: "flow",
+        title: "Unicast, broadcast va multicast bitta tarmoqda",
+        nodes: [
+          { id: "r", label: "Router", device: "router", at: [1.5, 0] },
+          { id: "sw", label: "Switch", device: "switch", at: [1.5, 1] },
+          { id: "p1", label: "PC 1", device: "pc", at: [0, 2] },
+          { id: "p2", label: "PC 2", device: "pc", at: [1, 2] },
+          { id: "p3", label: "PC 3", device: "pc", at: [2, 2] },
+          { id: "p4", label: "PC 4", device: "pc", at: [3, 2] },
+        ],
+        links: [
+          { a: "r", b: "sw" },
+          { a: "sw", b: "p1" },
+          { a: "sw", b: "p2" },
+          { a: "sw", b: "p3" },
+          { a: "sw", b: "p4" },
+        ],
+        frames: [
+          {
+            caption: "Unicast: PC 1 → PC 3. Bitta qabul qiluvchi — oddiy holat.",
+            packets: [{ path: ["p1", "sw", "p3"], label: "Unicast" }],
+          },
+          {
+            caption: "Broadcast: subnetdagi hammaga. Router uni qabul qiladi, lekin boshqa tarmoqqa o'tkazmaydi.",
+            packets: [
+              { path: ["p1", "sw", "p2"], label: "Hammaga", tone: "amber" },
+              { path: ["p1", "sw", "p3"], label: "Hammaga", tone: "amber" },
+              { path: ["p1", "sw", "p4"], label: "Hammaga", tone: "amber" },
+              { path: ["p1", "sw", "r"], label: "Hammaga", tone: "amber", drop: true },
+            ],
+          },
+          {
+            caption: "Multicast: faqat guruhga obuna bo'lganlar oladi (PC 2 va PC 4), masalan, video translyatsiya tomoshabinlari. IGMP snooping'li switch boshqalarga yubormaydi.",
+            packets: [
+              { path: ["p1", "sw", "p2"], label: "Guruhga", tone: "violet" },
+              { path: ["p1", "sw", "p4"], label: "Guruhga", tone: "violet" },
+            ],
+          },
+        ],
+      },
     },
     {
       type: "quiz",

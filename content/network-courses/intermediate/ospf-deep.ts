@@ -22,14 +22,14 @@ export const ospfDeep: Lesson = {
       title: "Qo'shnichilik holatlari",
       body: "Ikki router qo'shni bo'lishdan oldin bir necha bosqichdan o'tadi. show ip ospf neighbor dagi holat muammo qayerdaligini aytadi.",
       visual: {
-        kind: "stack",
-        layers: [
-          { label: "Down", note: "Hello hali kelmagan" },
-          { label: "Init", note: "Hello keldi, lekin unda mening router ID'im yo'q" },
-          { label: "2-Way", note: "Bir-birini ko'rdi; DR/BDR saylanadi", accent: true },
-          { label: "ExStart / Exchange", note: "Baza tavsifi almashinadi (MTU muammosi shu yerda tiqiladi)", accent: true },
-          { label: "Loading", note: "Yetishmayotgan LSA'lar so'raladi" },
-          { label: "Full", note: "Bazalar bir xil — qo'shnichilik tayyor", accent: true },
+        kind: "timeline",
+        stages: [
+          { label: "Down", tone: "muted", note: "Hello hali kelmagan." },
+          { label: "Init", tone: "amber", note: "Hello keldi, lekin unda mening Router ID'im yo'q." },
+          { label: "2-Way", tone: "cyan", note: "Bir-birini ko'rdi; segmentda DR/BDR shu yerda saylanadi." },
+          { label: "ExStart / Exchange", tone: "violet", note: "Baza tavsifi (DBD) almashinadi. MTU mos kelmasa, aynan shu yerda tiqilib qoladi." },
+          { label: "Loading", tone: "blue", note: "Yetishmayotgan LSA'lar so'raladi (LSR) va olinadi (LSU)." },
+          { label: "Full", tone: "green", note: "Bazalar bir xil — qo'shnichilik tayyor." },
         ],
       },
     },
@@ -56,6 +56,57 @@ export const ospfDeep: Lesson = {
         "Saylov qayta o'tkazilmaydi: yangi «kuchliroq» router qo'shilsa ham, joriy DR qoladi.",
         "Multicast: 224.0.0.5 — barcha OSPF router'lari, 224.0.0.6 — DR/BDR.",
       ],
+      visual: {
+        kind: "flow",
+        title: "Bitta Ethernet segmentida DR va BDR saylovi",
+        nodes: [
+          { id: "r1", label: "R1", device: "router", at: [0, 0], sub: "pri 1" },
+          { id: "r2", label: "R2", device: "router", at: [1, 0], sub: "pri 1" },
+          { id: "r3", label: "R3", device: "router", at: [2, 0], sub: "pri 100" },
+          { id: "r4", label: "R4", device: "router", at: [3, 0], sub: "pri 0" },
+          { id: "sw", label: "Switch", device: "switch", at: [1.5, 1] },
+        ],
+        links: [
+          { a: "r1", b: "sw" },
+          { a: "r2", b: "sw" },
+          { a: "r3", b: "sw" },
+          { a: "r4", b: "sw" },
+        ],
+        frames: [
+          {
+            caption: "Segmentda 4 router. Hammasi Hello'ni 224.0.0.5 ga yuboradi va bir-birining priority va Router ID'sini bilib oladi.",
+            packets: [
+              { path: ["r1", "sw"], label: "Hello", tone: "violet" },
+              { path: ["r2", "sw"], label: "Hello", tone: "violet" },
+              { path: ["r3", "sw"], label: "Hello", tone: "violet" },
+              { path: ["r4", "sw"], label: "Hello", tone: "violet" },
+            ],
+            table: { title: "Saylov", rows: ["R1: priority 1, RID 1.1.1.1", "R2: priority 1, RID 2.2.2.2", "R3: priority 100, RID 3.3.3.3", "R4: priority 0, RID 4.4.4.4"] },
+          },
+          {
+            caption: "Eng katta priority — R3: u DR. Qolganlarda priority teng (1), eng katta Router ID — R2: u BDR. R4 (priority 0) hech qachon DR bo'lmaydi.",
+            focus: ["r3", "r2"],
+            table: { title: "Saylov", rows: ["R1: DROTHER", "R2: BDR", "R3: DR", "R4: DROTHER (priority 0)"] },
+          },
+          {
+            caption: "R1 da o'zgarish bo'ldi: u LSA'ni hammaga emas, faqat DR va BDR ga yuboradi (224.0.0.6).",
+            packets: [
+              { path: ["r1", "sw", "r3"], label: "LSU", tone: "amber" },
+              { path: ["r1", "sw", "r2"], label: "LSU", tone: "amber" },
+            ],
+            table: { title: "Saylov", rows: ["R1: DROTHER", "R2: BDR", "R3: DR", "R4: DROTHER (priority 0)"] },
+          },
+          {
+            caption: "DR uni segmentdagi hammaga tarqatadi (224.0.0.5). Har kim har kim bilan emas — faqat DR orqali: LSA'lar kamayadi.",
+            packets: [
+              { path: ["r3", "sw", "r1"], label: "LSU", tone: "green" },
+              { path: ["r3", "sw", "r2"], label: "LSU", tone: "green" },
+              { path: ["r3", "sw", "r4"], label: "LSU", tone: "green" },
+            ],
+            table: { title: "Saylov", rows: ["R1: DROTHER", "R2: BDR", "R3: DR", "R4: DROTHER (priority 0)"] },
+          },
+        ],
+      },
     },
     {
       type: "quiz",
@@ -125,6 +176,41 @@ export const ospfDeep: Lesson = {
       title: "Default route'ni tarqatish",
       body: "Internetga chiqadigan chegaradagi router'da statik default route bor. Ichkaridagi router'lar uni bilishi uchun har birida qo'lda yozish shart emas — OSPF uni o'zi tarqatadi.",
       terminal: ["EDGE(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1", "EDGE(config)# router ospf 1", "EDGE(config-router)# default-information originate"],
+      visual: {
+        kind: "flow",
+        title: "Chegara router default route'ni OSPF orqali ichkariga e'lon qiladi",
+        nodes: [
+          { id: "isp", label: "ISP", device: "cloud", at: [1, 0] },
+          { id: "r1", label: "R1 · chegara", device: "router", at: [1, 1] },
+          { id: "r2", label: "R2", device: "router", at: [0, 2] },
+          { id: "r3", label: "R3", device: "router", at: [2, 2] },
+        ],
+        links: [
+          { a: "isp", b: "r1", medium: "fiber" },
+          { a: "r1", b: "r2" },
+          { a: "r1", b: "r3" },
+        ],
+        frames: [
+          {
+            caption: "R1 da provayderga qaragan statik default route bor. R2 va R3 esa internetga yo'lni bilmaydi.",
+            focus: ["r1"],
+            table: { title: "R2 marshrut jadvali", rows: ["O 10.1.0.0/24 …", "(default yo'q)"] },
+          },
+          {
+            caption: "R1 da default-information originate: default route OSPF orqali e'lon qilinadi.",
+            packets: [
+              { path: ["r1", "r2"], label: "0.0.0.0/0", tone: "violet" },
+              { path: ["r1", "r3"], label: "0.0.0.0/0", tone: "violet" },
+            ],
+            table: { title: "R2 marshrut jadvali", rows: ["O 10.1.0.0/24 …", "O*E2 0.0.0.0/0 via R1"] },
+          },
+          {
+            caption: "Endi R2 ning internet trafigi o'zi R1 ga, undan provayderga boradi — har routerda qo'lda yozish shart emas.",
+            packets: [{ path: ["r2", "r1", "isp"], label: "Internet", tone: "green" }],
+            table: { title: "R2 marshrut jadvali", rows: ["O 10.1.0.0/24 …", "O*E2 0.0.0.0/0 via R1"] },
+          },
+        ],
+      },
     },
     {
       type: "cli",

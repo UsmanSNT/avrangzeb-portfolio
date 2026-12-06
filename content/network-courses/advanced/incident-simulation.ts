@@ -39,6 +39,20 @@ export const incidentSimulation: Lesson = {
         "P1 (butun ofis) — darhol, rahbarga xabar beriladi; P4 (bitta foydalanuvchi, ishlay oladi) — navbat bilan.",
         "Eskalatsiya — mag'lubiyat emas: belgilangan vaqtda (masalan, P1 da 30 daqiqa) yechim bo'lmasa, tiket keyingi darajaga dalillar bilan uzatiladi.",
       ],
+      visual: {
+        kind: "compare",
+        columns: [
+          { title: "P1", tone: "red" },
+          { title: "P2", tone: "amber" },
+          { title: "P3", tone: "cyan" },
+          { title: "P4", tone: "muted" },
+        ],
+        rows: [
+          { label: "Ta'sir", values: ["Butun ofis yoki asosiy xizmat to'xtagan", "Bo'lim yoki muhim xizmat", "Bir nechta foydalanuvchi, ishlay oladi", "Bitta foydalanuvchi, kichik noqulaylik"] },
+          { label: "Javob", values: ["Darhol, rahbarga xabar", "1 soat ichida", "Ish kuni davomida", "Navbat bilan"] },
+          { label: "Smenadan misol", values: ["T1 — 200 kishi internetsiz", "T2 — marketing IP olmayapti", "T4 — filial serveri ochilmaydi", "T3 — bitta kompyuter sekin"] },
+        ],
+      },
     },
     {
       type: "order",
@@ -303,6 +317,17 @@ export const incidentSimulation: Lesson = {
         "Tuzatuvchi choralar: har birining egasi va muddati bilan.",
         "Aybsiz (blameless) uslub: «Ali xato qildi» emas, «jarayonda tekshiruv qadami yo'q edi».",
       ],
+      visual: {
+        kind: "timeline",
+        stages: [
+          { label: "08:40 · o'zgarish", tone: "muted", note: "Gi0/1 interfeysi qayta sozlandi; ip nat outside qatori tushib qoldi." },
+          { label: "08:55 · aniqlandi", tone: "red", note: "T1 tiketi: 200 kishi internetsiz. P1 deb belgilandi." },
+          { label: "09:05 · eskalatsiya", tone: "amber", note: "Rahbar va tarmoq jamoasiga xabar berildi." },
+          { label: "09:20 · sabab topildi", tone: "violet", note: "show ip nat translations bo'sh — NAT ishlamayapti." },
+          { label: "09:25 · tuzatildi", tone: "green", note: "ip nat outside qaytarildi, foydalanuvchilar bilan tekshirildi." },
+          { label: "Ertasi kun · RCA", tone: "cyan", note: "Asosiy sabab: o'zgarish shablonida foydalanuvchi nuqtai nazaridan tekshirish qadami yo'q." },
+        ],
+      },
     },
     {
       type: "learn",
