@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { UserProfile } from "@/lib/auth";
-import { requestAdminUnlock } from "@/components/moments/adminUnlock";
+import { describeAdminUnlockDenial, requestAdminUnlock } from "@/components/moments/adminUnlock";
 
 /**
  * Super-admin-only shortcut into the private /moments page. The server
@@ -14,15 +14,28 @@ import { requestAdminUnlock } from "@/components/moments/adminUnlock";
  */
 function MomentsShortcut() {
   const [status, setStatus] = useState<'idle' | 'opening' | 'denied' | 'error'>('idle');
+  const [message, setMessage] = useState('');
 
   const openMoments = async () => {
     setStatus('opening');
+    setMessage('');
     const result = await requestAdminUnlock();
-    if (result === 'unlocked') {
+    if (result.status === 'unlocked') {
       window.location.assign('/moments');
       return;
     }
-    setStatus(result === 'denied' || result === 'no-session' ? 'denied' : 'error');
+    if (result.status === 'denied') {
+      setStatus('denied');
+      setMessage(describeAdminUnlockDenial(result.reason, result.email));
+      return;
+    }
+    if (result.status === 'no-session') {
+      setStatus('denied');
+      setMessage("Sessiya topilmadi. Chiqib, qaytadan kiring.");
+      return;
+    }
+    setStatus('error');
+    setMessage("Xatolik yuz berdi. Qaytadan urinib ko'ring.");
   };
 
   return (
@@ -51,8 +64,7 @@ function MomentsShortcut() {
         </svg>
       </button>
       <p className="mt-2 text-xs text-rose-300" role="status" aria-live="polite">
-        {status === 'denied' && "Ruxsat yo'q: hisobingiz MOMENTS_ADMIN_EMAILS ro'yxatida emas."}
-        {status === 'error' && "Xatolik yuz berdi. Qaytadan urinib ko'ring."}
+        {message}
       </p>
     </div>
   );

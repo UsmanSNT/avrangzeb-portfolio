@@ -87,17 +87,26 @@ export function getSessionCookieOptions(role: MomentsRole) {
 
 /**
  * Site-account emails allowed to open /moments as owner without the
- * password, read from MOMENTS_ADMIN_EMAILS (comma-separated). An admin role
- * alone is deliberately not enough: other people can hold the admin role,
- * and this page is private to its owner. Unset means nobody - fails closed.
+ * password, read from MOMENTS_ADMIN_EMAILS (comma-, semicolon- or
+ * newline-separated; stray quotes and spaces from copy/paste are ignored).
+ * An admin role alone is deliberately not enough: other people can hold the
+ * admin role, and this page is private to its owner. Unset means nobody -
+ * fails closed.
  */
+function getMomentsAdminEmails(): string[] {
+  return (process.env.MOMENTS_ADMIN_EMAILS || "")
+    .split(/[,;\n]/)
+    .map((value) => value.replace(/["'\s]/g, "").toLowerCase())
+    .filter(Boolean);
+}
+
+export function isMomentsAdminAllowlistConfigured(): boolean {
+  return getMomentsAdminEmails().length > 0;
+}
+
 export function isMomentsAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  const allowed = (process.env.MOMENTS_ADMIN_EMAILS || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return allowed.includes(email.trim().toLowerCase());
+  return getMomentsAdminEmails().includes(email.trim().toLowerCase());
 }
 
 /** Reads and verifies the moments session cookie from the current request. */

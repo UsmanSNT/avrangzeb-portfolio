@@ -24,7 +24,7 @@ export function PasswordGate() {
     let cancelled = false;
     requestAdminUnlock().then((result) => {
       if (cancelled) return;
-      if (result === "unlocked") {
+      if (result.status === "unlocked") {
         window.location.reload();
         return;
       }
