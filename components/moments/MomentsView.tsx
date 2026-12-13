@@ -303,6 +303,9 @@ function EmptyPage({ isLeft }: { isLeft: boolean }) {
   );
 }
 
+const MEMORY_ACTION_CLASS =
+  "flex h-9 w-9 items-center justify-center rounded-full border border-[#e8d5cc] bg-[#fdfbf7]/95 text-[#7a6b5e] shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8637F]/50";
+
 function MemoryPage({
   entry,
   index,
@@ -329,12 +332,14 @@ function MemoryPage({
       <FloralCorner className={isLeft ? "left-3 top-3" : "right-3 top-3"} style={{ transform: isLeft ? "none" : "rotate(90deg)" }} />
 
       {isOwner && (
-        <div className="absolute right-6 top-6 z-10 flex space-x-2 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-          <button type="button" onClick={onEdit} className="rounded-full bg-white/80 p-2 text-blue-600 shadow hover:bg-white" aria-label="Tahrirlash">
-            <Edit3 size={16} />
+        // Always visible on touch screens (no hover there); revealed on hover
+        // or keyboard focus only where a fine pointer can hover.
+        <div className="absolute right-5 top-5 z-10 flex gap-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+          <button type="button" onClick={onEdit} title="Tahrirlash" className={MEMORY_ACTION_CLASS} aria-label="Tahrirlash">
+            <Edit3 size={15} />
           </button>
-          <button type="button" onClick={onDelete} className="rounded-full bg-white/80 p-2 text-red-600 shadow hover:bg-white" aria-label="O'chirish">
-            <Trash2 size={16} />
+          <button type="button" onClick={onDelete} title="O'chirish" className={`${MEMORY_ACTION_CLASS} hover:text-[#8b2e3e]`} aria-label="O'chirish">
+            <Trash2 size={15} />
           </button>
         </div>
       )}
@@ -643,6 +648,36 @@ function MemoryModal({
   );
 }
 
+const PAGE_NAV_BUTTON_CLASS =
+  "flex h-12 w-12 items-center justify-center rounded-full text-[#F6EBDD] transition-all hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8b9c8]/60 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
+
+function ToolbarButton({
+  label,
+  onClick,
+  active = false,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-pressed={active || undefined}
+      className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8b9c8]/60 ${
+        active ? "bg-[#d4a373] text-white" : "text-[#F6EBDD]/80 hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function MomentsView({ role, startDate }: { role: MomentsRole; startDate: string }) {
   const [entries, setEntries] = useState<Record<string, MomentEntry>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -775,6 +810,26 @@ export function MomentsView({ role, startDate }: { role: MomentsRole; startDate:
   const handleNext = () => setCurrentSheet((s) => Math.min(s + 1, totalSheets));
   const handlePrev = () => setCurrentSheet((s) => Math.max(s - 1, 0));
 
+  // Arrow keys turn pages; Escape closes the lightweight dialogs. Ignored
+  // while typing and while the memory editor is open, so nothing typed
+  // there can be lost or trigger a page turn.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (e.key === "Escape") {
+        setIsShareOpen(false);
+        setIsCalendarOpen(false);
+        return;
+      }
+      if (isModalOpen || isCalendarOpen || isShareOpen) return;
+      if (e.key === "ArrowRight") setCurrentSheet((s) => Math.min(s + 1, totalSheets));
+      if (e.key === "ArrowLeft") setCurrentSheet((s) => Math.max(s - 1, 0));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isModalOpen, isCalendarOpen, isShareOpen, totalSheets]);
+
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.targetTouches[0].clientX);
   const handleTouchEnd = (e: React.TouchEvent) => {
@@ -833,7 +888,7 @@ export function MomentsView({ role, startDate }: { role: MomentsRole; startDate:
   };
 
   const deleteEntry = async (date: string) => {
-    if (!confirm("Bu hotirani o'chirishni xohlaysizmi?")) return;
+    if (!confirm("Bu xotirani o'chirishni xohlaysizmi?")) return;
     const res = await fetch(`/api/moments/entries?date=${date}`, { method: "DELETE" });
     if (isAuthFailure(res.status)) {
       window.location.reload();
@@ -1017,55 +1072,43 @@ export function MomentsView({ role, startDate }: { role: MomentsRole; startDate:
         aria-hidden="true"
       />
 
-      <div className="absolute left-6 top-6 z-50">
-        <span className="book-font-serif text-xs uppercase tracking-[0.3em] text-[#e8d5cc]/60">
-          {role === "guest" ? "Mehmon" : "Xush kelibsiz"}
-        </span>
-      </div>
+      {/* One glass bar instead of loose floating icons: the role reads at a
+          glance on the left, every action sits in one group on the right
+          with a tooltip and a 44px touch target. */}
+      <header className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/10 bg-black/25 py-2 pl-3 pr-4 backdrop-blur-md">
+          <Heart size={14} className="flex-shrink-0 fill-[#B8637F] text-[#B8637F]" aria-hidden="true" />
+          <span className="book-font-serif truncate text-xs tracking-[0.2em] text-[#F6EBDD]/80">
+            {isOwner ? "Xush kelibsiz" : "Mehmon"}
+          </span>
+        </div>
 
-      <div className="absolute right-6 top-6 z-50 flex space-x-3">
-        <button
-          type="button"
-          onClick={toggleMusic}
-          aria-label="Musiqa"
-          className={`rounded-full p-3 shadow-lg backdrop-blur-sm transition-all ${
-            isMusicPlaying ? "bg-[#d4a373] text-white" : "bg-white/20 text-[#e8d5cc] hover:bg-white/30"
-          }`}
-        >
-          {isMusicPlaying ? <Music size={20} /> : <Music2 size={20} />}
-        </button>
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => setIsCalendarOpen(true)}
-            aria-label="Kalendar"
-            className="rounded-full bg-white/20 p-3 text-[#e8d5cc] shadow-lg backdrop-blur-sm transition-all hover:bg-white/30"
-          >
-            <Calendar size={20} />
-          </button>
-        )}
-        {isOwner && (
-          <button
-            type="button"
-            onClick={() => setIsShareOpen(true)}
-            aria-label="Ulashish"
-            className="rounded-full bg-white/20 p-3 text-[#e8d5cc] shadow-lg backdrop-blur-sm transition-all hover:bg-white/30"
-          >
-            <Share2 size={20} />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={lock}
-          aria-label="Yopish"
-          className="rounded-full bg-white/20 p-3 text-[#e8d5cc] shadow-lg backdrop-blur-sm transition-all hover:bg-white/30"
-        >
-          <LogOut size={20} />
-        </button>
-      </div>
+        <nav aria-label="Sahifa amallari" className="flex flex-shrink-0 items-center gap-1 rounded-full border border-white/10 bg-black/25 p-1 backdrop-blur-md">
+          <ToolbarButton label={isMusicPlaying ? "Musiqani to'xtatish" : "Musiqa"} onClick={toggleMusic} active={isMusicPlaying}>
+            {isMusicPlaying ? <Music size={18} /> : <Music2 size={18} />}
+          </ToolbarButton>
+          {isOwner && (
+            <ToolbarButton label="Kalendar" onClick={() => setIsCalendarOpen(true)}>
+              <Calendar size={18} />
+            </ToolbarButton>
+          )}
+          {isOwner && (
+            <ToolbarButton label="Ulashish" onClick={() => setIsShareOpen(true)}>
+              <Share2 size={18} />
+            </ToolbarButton>
+          )}
+          <span className="mx-1 h-5 w-px bg-white/15" aria-hidden="true" />
+          <ToolbarButton label="Yopish" onClick={lock}>
+            <LogOut size={18} />
+          </ToolbarButton>
+        </nav>
+      </header>
 
       {isLoading ? (
-        <p className="book-font-script text-3xl text-[#e8d5cc]/60">Ochilmoqda...</p>
+        <div className="relative z-10 flex flex-col items-center gap-4" role="status">
+          <Heart size={36} className="book-animate-breathe fill-[#B8637F]/80 text-[#B8637F]" aria-hidden="true" />
+          <p className="book-font-script text-3xl text-[#e8d5cc]/70">Ochilmoqda...</p>
+        </div>
       ) : isClosed ? (
         <div className="relative z-10 flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-10 px-6 py-24 md:flex-row md:items-center md:justify-between md:gap-6 md:px-16">
           <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#B8637F]/25 blur-[100px]" aria-hidden="true" />
@@ -1142,28 +1185,30 @@ export function MomentsView({ role, startDate }: { role: MomentsRole; startDate:
             {renderBookContainer(scale, isMobile ? -225 * scale : 0)}
           </div>
 
-          <div className="absolute bottom-8 z-50 flex space-x-6">
+          <div className="absolute bottom-6 z-50 flex items-center gap-2 rounded-full border border-[#B8955A]/25 bg-[#2a161b]/85 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-md sm:bottom-8">
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Oldingi"
-              className="flex items-center justify-center rounded-full border border-[#B8955A]/30 bg-[#3A2025]/90 p-4 text-[#F6EBDD] shadow-[0_5px_15px_rgba(0,0,0,0.5)] backdrop-blur-sm transition-all hover:scale-105 hover:bg-[#3A2025]"
+              aria-label="Oldingi sahifa"
+              title="Oldingi sahifa"
+              className={PAGE_NAV_BUTTON_CLASS}
             >
-              <ChevronLeft size={28} />
+              <ChevronLeft size={24} />
             </button>
+
+            <span className="book-font-serif min-w-[4.5rem] text-center text-xs tracking-[0.2em] text-[#F6EBDD]/75" aria-live="polite">
+              {String(currentSheet).padStart(2, "0")} / {String(totalSheets).padStart(2, "0")}
+            </span>
 
             <button
               type="button"
               onClick={handleNext}
               disabled={currentSheet >= totalSheets}
-              aria-label="Keyingi"
-              className={`flex items-center justify-center rounded-full border border-[#B8955A]/30 p-4 shadow-[0_5px_15px_rgba(0,0,0,0.5)] transition-all ${
-                currentSheet >= totalSheets
-                  ? "cursor-not-allowed bg-black/20 text-white/50 opacity-30"
-                  : "bg-[#3A2025]/90 text-[#F6EBDD] backdrop-blur-sm hover:scale-105 hover:bg-[#3A2025]"
-              }`}
+              aria-label="Keyingi sahifa"
+              title="Keyingi sahifa"
+              className={PAGE_NAV_BUTTON_CLASS}
             >
-              <ChevronRight size={28} />
+              <ChevronRight size={24} />
             </button>
           </div>
         </>
@@ -1201,12 +1246,15 @@ export function MomentsView({ role, startDate }: { role: MomentsRole; startDate:
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="moments-share-title"
               className="w-full max-w-sm rounded-xl border border-[#e8d5cc] bg-[#fdfbf7] p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="book-font-serif text-xl text-[var(--book-primary-text)]">Bir martalik havola</h2>
-                <button type="button" onClick={() => setIsShareOpen(false)} className="text-gray-500 hover:text-gray-800" aria-label="Yopish">
+                <h2 id="moments-share-title" className="book-font-serif text-xl text-[var(--book-primary-text)]">Bir martalik havola</h2>
+                <button type="button" onClick={() => setIsShareOpen(false)} className="rounded-full p-1 text-[#a39081] transition-colors hover:text-[#5a4a40] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8637F]/50" aria-label="Yopish">
                   <X size={20} />
                 </button>
               </div>

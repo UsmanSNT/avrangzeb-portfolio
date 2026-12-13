@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
-import { MOMENTS_COOKIE_NAME, checkOwnerPassword, createSessionToken } from "@/lib/moments-auth";
+import {
+  MOMENTS_COOKIE_NAME,
+  checkOwnerPassword,
+  createSessionToken,
+  getSessionCookieOptions,
+} from "@/lib/moments-auth";
 
 // Minimal in-memory brute-force throttle. Resets on cold start/redeploy,
 // which is an acceptable tradeoff for a single-user personal feature with
@@ -48,17 +53,7 @@ export async function POST(request: Request) {
 
     const token = createSessionToken("owner");
     const cookieStore = await cookies();
-    cookieStore.set(MOMENTS_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      // Must cover both /moments (the page) and /api/moments/* (the API
-      // routes) - those don't share a path prefix other than root, so a
-      // scoped path here would silently stop the cookie being sent to one
-      // or the other. Still fully httpOnly, so no client-side JS can read it.
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30, // 30d, matches createSessionToken's owner expiry
-    });
+    cookieStore.set(MOMENTS_COOKIE_NAME, token, getSessionCookieOptions("owner"));
 
     return NextResponse.json({ success: true });
   } catch (error) {

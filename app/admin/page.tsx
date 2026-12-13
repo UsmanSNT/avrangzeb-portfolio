@@ -5,6 +5,70 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { UserProfile } from "@/lib/auth";
+import { describeAdminUnlockDenial, requestAdminUnlock } from "@/components/moments/adminUnlock";
+
+/**
+ * Super-admin-only shortcut into the private /moments page. The server
+ * decides access (admin role + MOMENTS_ADMIN_EMAILS allowlist); the button
+ * only spares the owner from typing the page password.
+ */
+function MomentsShortcut() {
+  const [status, setStatus] = useState<'idle' | 'opening' | 'denied' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  const openMoments = async () => {
+    setStatus('opening');
+    setMessage('');
+    const result = await requestAdminUnlock();
+    if (result.status === 'unlocked') {
+      window.location.assign('/moments');
+      return;
+    }
+    if (result.status === 'denied') {
+      setStatus('denied');
+      setMessage(describeAdminUnlockDenial(result.reason, result.email));
+      return;
+    }
+    if (result.status === 'no-session') {
+      setStatus('denied');
+      setMessage("Sessiya topilmadi. Chiqib, qaytadan kiring.");
+      return;
+    }
+    setStatus('error');
+    setMessage("Xatolik yuz berdi. Qaytadan urinib ko'ring.");
+  };
+
+  return (
+    <div className="mb-8 rounded-2xl border border-rose-400/30 bg-rose-500/10 p-5">
+      <button
+        type="button"
+        onClick={openMoments}
+        disabled={status === 'opening'}
+        className="flex w-full items-center justify-between gap-4 text-left transition-opacity disabled:cursor-wait disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60 rounded-xl"
+      >
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-rose-500/20">
+            <svg className="w-6 h-6 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 21s-6.716-4.35-9.193-8.12C.94 10.04 2.24 5.5 6.2 5.5c2.06 0 3.36 1.2 3.8 2.25.44-1.05 1.74-2.25 3.8-2.25 3.96 0 5.26 4.54 3.39 7.38C18.716 16.65 12 21 12 21z" />
+            </svg>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Sirli sahifa</p>
+            <p className="text-sm text-muted">
+              {status === 'opening' ? 'Ochilmoqda...' : "Parolsiz, admin sifatida to'g'ridan-to'g'ri ochish"}
+            </p>
+          </div>
+        </div>
+        <svg className="w-5 h-5 flex-shrink-0 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+      <p className="mt-2 text-xs text-rose-300" role="status" aria-live="polite">
+        {message}
+      </p>
+    </div>
+  );
+}
 
 function getRoleLabel(role: string) {
   switch (role) {
@@ -472,6 +536,8 @@ export default function AdminDashboard() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
         </Link>
+
+        {isSuperAdmin && <MomentsShortcut />}
 
         {/* Tabs */}
         <div className="mb-6 overflow-x-auto pb-1">
