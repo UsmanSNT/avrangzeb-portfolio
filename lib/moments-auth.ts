@@ -70,6 +70,36 @@ export function verifySessionToken(token: string | undefined | null): MomentsRol
   }
 }
 
+/** Cookie options shared by every route that issues a moments session. */
+export function getSessionCookieOptions(role: MomentsRole) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    // Must cover both /moments (the page) and /api/moments/* (the API
+    // routes) - those don't share a path prefix other than root, so a
+    // scoped path here would silently stop the cookie being sent to one
+    // or the other. Still fully httpOnly, so no client-side JS can read it.
+    path: "/",
+    maxAge: Math.floor((role === "owner" ? OWNER_SESSION_MS : GUEST_SESSION_MS) / 1000),
+  };
+}
+
+/**
+ * Site-account emails allowed to open /moments as owner without the
+ * password, read from MOMENTS_ADMIN_EMAILS (comma-separated). An admin role
+ * alone is deliberately not enough: other people can hold the admin role,
+ * and this page is private to its owner. Unset means nobody - fails closed.
+ */
+export function isMomentsAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const allowed = (process.env.MOMENTS_ADMIN_EMAILS || "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+}
+
 /** Reads and verifies the moments session cookie from the current request. */
 export async function getMomentsRole(): Promise<MomentsRole | null> {
   const cookieStore = await cookies();
