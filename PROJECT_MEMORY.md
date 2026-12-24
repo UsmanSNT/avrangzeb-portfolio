@@ -49,6 +49,7 @@ app/
   api/                        – 12 route.ts handlers, see below
   auth/                       – login/register/forgot-password/reset-password/change-password (5 separate pages, no shared layout)
   books/page.tsx              – book-quotes feature (public view + admin CRUD)
+  canvas/page.tsx             – drawing board, see `/canvas` below
   components/                 – Logo.tsx, ProjectCard.tsx, ErrorBoundary.tsx, RichTextEditor.tsx(+.d.ts)
   dashboard/page.tsx          – authenticated user profile page
   gallery/page.tsx            – certificates/events photo gallery (public view + admin CRUD)
@@ -86,10 +87,16 @@ Orphaned file: `network_engineer_knowledge_hub.html` at repo root — static HTM
 
 ## Current routing
 
-Public pages: `/`, `/projects/[slug]` (SSG via `generateStaticParams`), `/books`, `/gallery`, `/notes`, `/knowledge-hub`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`.
+Public pages: `/`, `/projects/[slug]` (SSG via `generateStaticParams`), `/books`, `/canvas`, `/gallery`, `/notes`, `/knowledge-hub`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`.
 Protected pages (client-side guard only, see Security Status): `/dashboard`, `/auth/change-password`, `/admin`.
-No `middleware.ts` exists anywhere in the repo — there is no server-level route protection. Every "protected" page checks `supabase.auth.getUser()` in a `useEffect` and redirects; the page can flash before redirecting.
+`middleware.ts` only redirects the old public address `avrangzeb-portfolio.vercel.app` to the main domain (308). Every other `*.vercel.app` address is a Vercel deployment and must open that deployment, or preview links stop working. It does not protect any route — there is no server-level route protection. Every "protected" page checks `supabase.auth.getUser()` in a `useEffect` and redirects; the page can flash before redirecting.
 No locale-based URL routing (no `/en`, `/ko`, `/ru` paths) — language is a client-side `localStorage` preference only.
+
+### `/canvas` — drawing board
+
+A small Excalidraw-like editor (shapes, arrows that stay attached to them, pen, text, PNG export), built on plain SVG without a drawing library. Browser-only: no API or DB, the drawing is saved to `localStorage` (`portfolio-canvas-v1`). By the owner's decision it is desktop-first (phones just have to work) and **Uzbek-only, do not translate it**; its text lives in `content/canvas/copy.ts`, and only its label in `SectionsDropdown` has all 4 languages.
+
+`components/canvas/` has three layers: `model/` (plain functions without React: geometry, arrow binding, snapping, text layout, storage), `hooks/` (editor state, pointer gestures, keyboard, pan/zoom) and `ui/`. Every change to the drawing goes through `model/board.ts`, which keeps the undo history, re-routes attached arrows and saves. Colors are stored as theme color names, so a drawing adapts to the light and dark theme.
 
 ### `/moments` — private, deliberately undocumented-elsewhere feature
 
@@ -184,7 +191,7 @@ Hand-rolled dictionary system, not a library (no `next-intl` etc.). `getHomeDict
   - 16+ plain `<img>` tags across `page.tsx`, `books/page.tsx`, `gallery/page.tsx`, `dashboard/page.tsx` bypass `next/image` optimization (only 3 correct `next/image` usages exist, in `Logo.tsx`, `ProjectCard.tsx`, `ProjectDetailClient.tsx`).
   - Mojibake/corrupted CJK+emoji text still present throughout `app/page.tsx` (~16 locations, e.g. line 118, category-icon literals ~1633-1637, several section headings) — not yet fixed.
 - **Stale database types.** `lib/database.types.ts` is hand-written and out of sync with the real Supabase schema (missing several tables that migrations created). Should be regenerated via `supabase gen types typescript`, not fixed yet.
-- **Weak route protection.** No `middleware.ts`; all "protected" pages rely on a client-side `useEffect` auth check that can flash protected UI before redirecting. The real protection has to live in the API layer (partially improved this session-chain, but not comprehensively audited — see Security Status remaining risks).
+- **Weak route protection.** `middleware.ts` does no auth checks; all "protected" pages rely on a client-side `useEffect` auth check that can flash protected UI before redirecting. The real protection has to live in the API layer (partially improved this session-chain, but not comprehensively audited — see Security Status remaining risks).
 - **Remaining Supabase/RLS audit needed.** RLS policies across all tables have not been systematically reviewed; only spot-fixes are confirmed (`fix_notes_rls_policy.sql` history, and the API-level fixes documented above). Treat RLS as unverified until an explicit audit is done.
 - **`next.config.ts` disables TypeScript build-error checking** (`typescript.ignoreBuildErrors: true`), added to work around a `react-quill`/React 19 peer-dependency type conflict. `.npmrc` also sets `legacy-peer-deps=true` masking the same underlying issue. Should be fixed properly (resolve or replace the rich-text editor dependency) rather than left suppressed — real type errors could currently ship to production undetected.
 - **Only 2 showcase projects exist** (`Bir Ilm`, `Uz Travel`), both plain HTML/CSS/JS — insufficient to demonstrate the AI/backend/cybersecurity skill claims in the target positioning.
