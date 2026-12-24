@@ -49,6 +49,7 @@ app/
   api/                        – 12 route.ts handlers, see below
   auth/                       – login/register/forgot-password/reset-password/change-password (5 separate pages, no shared layout)
   books/page.tsx              – book-quotes feature (public view + admin CRUD)
+  canvas/page.tsx             – drawing board, see `/canvas` below
   components/                 – Logo.tsx, ProjectCard.tsx, ErrorBoundary.tsx, RichTextEditor.tsx(+.d.ts)
   dashboard/page.tsx          – authenticated user profile page
   gallery/page.tsx            – certificates/events photo gallery (public view + admin CRUD)
@@ -86,10 +87,16 @@ Orphaned file: `network_engineer_knowledge_hub.html` at repo root — static HTM
 
 ## Current routing
 
-Public pages: `/`, `/projects/[slug]` (SSG via `generateStaticParams`), `/books`, `/gallery`, `/notes`, `/knowledge-hub`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`.
+Public pages: `/`, `/projects/[slug]` (SSG via `generateStaticParams`), `/books`, `/canvas`, `/gallery`, `/notes`, `/knowledge-hub`, `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`.
 Protected pages (client-side guard only, see Security Status): `/dashboard`, `/auth/change-password`, `/admin`.
 No `middleware.ts` exists anywhere in the repo — there is no server-level route protection. Every "protected" page checks `supabase.auth.getUser()` in a `useEffect` and redirects; the page can flash before redirecting.
 No locale-based URL routing (no `/en`, `/ko`, `/ru` paths) — language is a client-side `localStorage` preference only.
+
+### `/canvas` — drawing board
+
+A small Excalidraw-like editor (shapes, arrows that stay attached to them, pen, text, PNG export), built on plain SVG without a drawing library. Browser-only: no API or DB, the drawing is saved to `localStorage` (`portfolio-canvas-v1`). By the owner's decision it is desktop-first (phones just have to work) and **Uzbek-only, do not translate it**; its text lives in `content/canvas/copy.ts`, and only its label in `SectionsDropdown` has all 4 languages.
+
+`components/canvas/` has three layers: `model/` (plain functions without React: geometry, arrow binding, snapping, text layout, storage), `hooks/` (editor state, pointer gestures, keyboard, pan/zoom) and `ui/`. Every change to the drawing goes through `model/board.ts`, which keeps the undo history, re-routes attached arrows and saves. Colors are stored as theme color names, so a drawing adapts to the light and dark theme.
 
 ### `/moments` — private, deliberately undocumented-elsewhere feature
 
